@@ -17,7 +17,7 @@ re-encodings of the originals listed here (see the media license note below). Th
 
 ## Ocean at dusk
 
-- **Video:** [Waves Hitting the Shore at Night](https://www.pexels.com/video/waves-hitting-the-shore-at-night-5560759/) by [Engin Akyurt](https://www.pexels.com/@enginakyurt/), Pexels, [Pexels License](https://www.pexels.com/license/). Stabilized, cropped, trimmed to a seamless loop, lightly graded, re-encoded.
+- **Video:** [Waves Hitting the Shore at Night](https://www.pexels.com/video/waves-hitting-the-shore-at-night-5560759/) by [Engin Akyurt](https://www.pexels.com/@enginakyurt/), Pexels, [Pexels License](https://www.pexels.com/license/). Cropped, trimmed to a seamless loop, lightly graded, re-encoded.
 - **Sound:** [Calm ocean waves](https://freesound.org/people/SamsterBirdies/sounds/578524/) by [SamsterBirdies](https://freesound.org/people/SamsterBirdies/), Freesound, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Trimmed to a seamless loop, low rumble filtered, loudness-normalized.
 
 ## Media license note
