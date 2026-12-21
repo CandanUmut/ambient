@@ -1,0 +1,164 @@
+import { expect, test } from '@playwright/test';
+import { audioState, currentScene, seed, trackAudio, videoPlaying } from './helpers';
+
+test.describe('Hearth', () => {
+  test('first visit: poster, hint, tap to begin, video plays, sound off', async ({ page }) => {
+    await trackAudio(page);
+    await page.goto('./');
+    await expect(page.locator('.layer').first()).toHaveCSS('background-image', /poster\.webp/);
+    await expect(page.locator('#hint')).toBeVisible();
+    await expect(page.locator('#hint')).toHaveText('Tap to begin');
+    await expect(page.locator('#btn-sound')).toHaveAttribute('aria-pressed', 'false');
+    await page.mouse.click(640, 300);
+    await expect(page.locator('#hint')).toBeHidden();
+    await videoPlaying(page);
+    await expect(page.locator('.loop').first()).toHaveClass(/is-playing/);
+    // Clock shows a real time and the date by default (12-hour).
+    await expect(page.locator('.clock__hm')).toHaveText(/^\d{1,2}:\d{2}$/);
+    await expect(page.locator('.clock__date')).toBeVisible();
+    await expect(page.locator('.clock__period')).toHaveText(/AM|PM/);
+    const stored = await page.evaluate(() => localStorage.getItem('hearth:v1'));
+    expect(JSON.parse(stored!)).toMatchObject({ visited: true, sound: false });
+  });
+
+  test('controls auto-hide after 4 s and come back on movement', async ({ page }) => {
+    await seed(page, { visited: true });
+    await page.goto('./');
+    await expect(page.locator('#app')).toHaveAttribute('data-controls', 'visible');
+    await page.waitForTimeout(4600);
+    await expect(page.locator('#app')).toHaveAttribute('data-controls', 'hidden');
+    await page.mouse.move(100, 100);
+    await page.mouse.move(300, 200);
+    await expect(page.locator('#app')).toHaveAttribute('data-controls', 'visible');
+  });
+
+  test('scene switch crossfades to the new scene and is remembered', async ({ page }) => {
+    await seed(page, { visited: true });
+    await page.goto('./');
+    await page.locator('#btn-scenes').click();
+    await expect(page.locator('#tray')).toBeVisible();
+    const cards = page.locator('.card');
+    await expect(cards).toHaveCount(3);
+    await cards.nth(1).click();
+    expect(await currentScene(page)).toContain('/rain/');
+    // During the crossfade both layers exist; afterwards only the new one remains.
+    await expect(page.locator('.layer')).toHaveCount(1, { timeout: 5000 });
+    await videoPlaying(page);
+    await page.reload();
+    expect(await currentScene(page)).toContain('/rain/');
+  });
+
+  test('sound toggle starts Web Audio and remembers the choice', async ({ page }) => {
+    await trackAudio(page);
+    await seed(page, { visited: true });
+    await page.goto('./');
+    await page.locator('#btn-sound').click();
+    await expect(page.locator('#btn-sound')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#volume')).toBeVisible();
+    await expect.poll(() => audioState(page)).toBe('running');
+    await page.waitForTimeout(500);
+    await page.reload();
+    await expect(page.locator('#btn-sound')).toHaveAttribute('aria-pressed', 'true');
+    // Sound needs a gesture after reload, so the hint invites a tap.
+    await expect(page.locator('#hint')).toBeVisible();
+  });
+
+  test('settings persist across reloads', async ({ page }) => {
+    await seed(page, { visited: true });
+    await page.goto('./');
+    await page.locator('#btn-settings').click();
+    const sheet = page.locator('#settings');
+    await expect(sheet).toBeVisible();
+    await sheet.getByRole('radio', { name: '24h' }).check();
+    await sheet.getByRole('switch', { name: 'Show seconds' }).check();
+    await sheet.getByRole('radio', { name: 'L', exact: true }).check();
+    await sheet.getByRole('radio', { name: 'Top right' }).check();
+    await sheet.getByRole('slider', { name: 'Dim' }).fill('30');
+    await page.keyboard.press('Escape');
+    await expect(sheet).toBeHidden();
+    await page.reload();
+    await expect(page.locator('#app')).toHaveAttribute('data-clock-size', 'l');
+    await expect(page.locator('#app')).toHaveAttribute('data-clock-position', 'top-right');
+    await expect(page.locator('.clock__ss')).toBeVisible();
+    await expect(page.locator('.clock__period')).toBeHidden();
+    await expect(page.locator('.dim')).toHaveCSS('opacity', '0.3');
+  });
+
+  test('12h / 24h clock formats', async ({ page }) => {
+    await page.clock.install({ time: new Date(2026, 11, 20, 21, 5, 0) });
+    await seed(page, { visited: true });
+    await page.goto('./');
+    await expect(page.locator('.clock__hm')).toHaveText('9:05');
+    await expect(page.locator('.clock__period')).toHaveText('PM');
+    await expect(page.locator('.clock__date')).toHaveText('Sunday, December 20');
+    await page.locator('#btn-settings').click();
+    await page.locator('#settings').getByRole('radio', { name: '24h' }).check();
+    await expect(page.locator('.clock__hm')).toHaveText('21:05');
+    await expect(page.locator('.clock__period')).toBeHidden();
+    await page.clock.runFor(60_000);
+    await expect(page.locator('.clock__hm')).toHaveText('21:06');
+  });
+
+  test('keyboard shortcuts on laptops', async ({ page }) => {
+    await trackAudio(page);
+    await seed(page, { visited: true });
+    await page.goto('./');
+    await page.keyboard.press('3');
+    expect(await currentScene(page)).toContain('/ocean/');
+    await page.keyboard.press('s');
+    await expect(page.locator('#btn-sound')).toHaveAttribute('aria-pressed', 'true');
+    await page.locator('#btn-settings').click();
+    await expect(page.locator('#settings')).toBeVisible();
+    await expect(page.locator('#settings .keys')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#settings')).toBeHidden();
+  });
+
+  test('installable: manifest and icons', async ({ page, request }) => {
+    await page.goto('./');
+    const href = await page.locator('link[rel="manifest"]').getAttribute('href');
+    expect(href).toBeTruthy();
+    const res = await request.get(href!);
+    expect(res.ok()).toBe(true);
+    const m = await res.json();
+    expect(m.name).toBe('Hearth');
+    expect(m.display).toBe('fullscreen');
+    for (const icon of m.icons) expect((await request.get(icon.src)).ok()).toBe(true);
+  });
+
+  test('works offline after the first visit', async ({ page, context }) => {
+    test.setTimeout(120_000);
+    await seed(page, { visited: true });
+    await page.goto('./');
+    await page.evaluate(async () => {
+      await navigator.serviceWorker.ready;
+    });
+    // Reload so the now-active service worker controls the page, then let the scene cache.
+    await page.reload();
+    await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+    await videoPlaying(page);
+    // The app downloads the scene's video once, ~12 s after it starts playing.
+    await expect
+      .poll(
+        () =>
+          page.evaluate(async () => {
+            const c = await caches.open('hearth-media-v1');
+            for (const r of await c.keys()) {
+              if (!new URL(r.url).pathname.endsWith('.mp4')) continue;
+              const res = await c.match(r);
+              const len = Number(res?.headers.get('content-length') ?? -1);
+              if (res && (await res.clone().blob()).size === len) return true;
+            }
+            return false;
+          }),
+        { timeout: 60_000, intervals: [1000] },
+      )
+      .toBe(true);
+    await context.setOffline(true);
+    await page.reload();
+    await expect(page.locator('.clock__hm')).toHaveText(/^\d{1,2}:\d{2}$/);
+    await expect(page.locator('.layer').first()).toHaveCSS('background-image', /poster\.webp/);
+    await videoPlaying(page);
+    await context.setOffline(false);
+  });
+});

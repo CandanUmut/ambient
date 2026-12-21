@@ -1,0 +1,100 @@
+import { driftOffset, formatTime, msUntilNext } from './format';
+
+export interface ClockOptions {
+  hour12: boolean;
+  seconds: boolean;
+  date: boolean;
+}
+
+const DRIFT_EVERY_MS = 5 * 60_000;
+
+/**
+ * Renders the clock and re-renders exactly on the next minute (or second) boundary.
+ * Each tick schedules the next one from the real wall clock, so it never drifts.
+ */
+export class Clock {
+  private timer = 0;
+  private driftTimer = 0;
+  private opts: ClockOptions;
+  private readonly time: HTMLTimeElement;
+  private readonly hm: HTMLElement;
+  private readonly ss: HTMLElement;
+  private readonly period: HTMLElement;
+  private readonly date: HTMLElement;
+  private last = '';
+
+  constructor(
+    private readonly root: HTMLElement,
+    opts: ClockOptions,
+    private readonly now: () => Date = () => new Date(),
+  ) {
+    this.opts = { ...opts };
+    const q = (sel: string) => root.querySelector<HTMLElement>(sel)!;
+    this.time = q('.clock__time') as HTMLTimeElement;
+    this.hm = q('.clock__hm');
+    this.ss = q('.clock__ss');
+    this.period = q('.clock__period');
+    this.date = q('.clock__date');
+  }
+
+  start(): void {
+    this.render();
+    this.schedule();
+    window.clearInterval(this.driftTimer);
+    this.driftTimer = window.setInterval(() => this.drift(), DRIFT_EVERY_MS);
+  }
+
+  stop(): void {
+    window.clearTimeout(this.timer);
+    window.clearInterval(this.driftTimer);
+  }
+
+  /** Re-render now and reschedule; call after the page becomes visible again. */
+  resync(): void {
+    window.clearTimeout(this.timer);
+    this.render();
+    this.schedule();
+  }
+
+  setOptions(opts: ClockOptions): void {
+    this.opts = { ...opts };
+    this.last = '';
+    this.resync();
+  }
+
+  private schedule(): void {
+    const unit = this.opts.seconds ? 1000 : 60_000;
+    // +20 ms lands safely after the boundary even if the timer fires a hair early.
+    const wait = msUntilNext(this.now().getTime(), unit) + 20;
+    this.timer = window.setTimeout(() => {
+      this.render();
+      this.schedule();
+    }, wait);
+  }
+
+  private render(): void {
+    const t = formatTime(this.now(), this.opts.hour12);
+    const key = `${t.hm}|${this.opts.seconds ? t.ss : ''}|${t.period}|${t.date}|${this.opts.date}`;
+    if (key === this.last) return;
+    this.last = key;
+    this.hm.textContent = t.hm;
+    this.ss.textContent = this.opts.seconds ? t.ss : '';
+    this.ss.hidden = !this.opts.seconds;
+    this.period.textContent = t.period;
+    this.period.hidden = !t.period;
+    this.date.textContent = t.date;
+    this.date.hidden = !this.opts.date;
+    this.time.dateTime = t.iso;
+    this.root.setAttribute(
+      'aria-label',
+      `${t.hm}${t.period ? ' ' + t.period : ''}${this.opts.date ? ', ' + t.date : ''}`,
+    );
+  }
+
+  /** Burn-in protection: move to a new tiny offset; CSS animates it over 3 s. */
+  private drift(): void {
+    const { x, y } = driftOffset(12);
+    this.root.style.setProperty('--drift-x', `${x}px`);
+    this.root.style.setProperty('--drift-y', `${y}px`);
+  }
+}

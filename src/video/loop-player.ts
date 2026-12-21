@@ -1,0 +1,193 @@
+/**
+ * Gapless video loop with two <video> elements.
+ *
+ * Each file holds the seamless loop (L seconds) followed by a copy of its first
+ * `handle` seconds. While A plays through the handle, B (paused at 0, buffered)
+ * starts and fades in over A. Both show identical pictures during the handle, so
+ * a few frames of timing error are invisible. A then rewinds and waits as standby.
+ * Two decoders are active for only ~1 s per loop. No per-frame work otherwise.
+ */
+
+type RVFC = (cb: (now: number, meta: { mediaTime: number }) => void) => number;
+
+const SWAP_FADE_MS = 320;
+
+export class LoopPlayer {
+  readonly el: HTMLDivElement;
+  /** Resolves once the first frame is playing (or rejects if the video fails). */
+  readonly ready: Promise<void>;
+  private readonly videos: [HTMLVideoElement, HTMLVideoElement];
+  private active = 0;
+  private timer = 0;
+  private swapping = false;
+  private destroyed = false;
+  private wantPlaying = false;
+  private loop: number;
+  private readonly handle: number;
+
+  constructor(src: string, loopSeconds: number, handleSeconds: number) {
+    this.loop = loopSeconds;
+    this.handle = handleSeconds;
+    this.el = document.createElement('div');
+    this.el.className = 'loop';
+    this.videos = [this.makeVideo(src), this.makeVideo(src)];
+    this.videos[0].classList.add('is-active');
+    this.el.append(this.videos[0], this.videos[1]);
+
+    const a = this.videos[0];
+    this.ready = new Promise<void>((resolve, reject) => {
+      a.addEventListener('playing', () => resolve(), { once: true });
+      a.addEventListener('error', () => reject(new Error('video failed')), { once: true });
+    });
+    for (const v of this.videos) {
+      v.addEventListener('loadedmetadata', () => this.clampLoop(v), { once: true });
+      v.addEventListener('playing', () => this.onPlaying(v));
+      v.addEventListener('ended', () => this.onEnded(v));
+    }
+  }
+
+  private makeVideo(src: string): HTMLVideoElement {
+    const v = document.createElement('video');
+    v.muted = true;
+    v.defaultMuted = true;
+    v.playsInline = true;
+    v.preload = 'auto';
+    v.disablePictureInPicture = true;
+    v.setAttribute('disableRemotePlayback', '');
+    v.setAttribute('aria-hidden', 'true');
+    v.setAttribute('tabindex', '-1');
+    v.src = src;
+    return v;
+  }
+
+  private get current(): HTMLVideoElement {
+    return this.videos[this.active]!;
+  }
+  private get standby(): HTMLVideoElement {
+    return this.videos[1 - this.active]!;
+  }
+
+  play(): void {
+    this.wantPlaying = true;
+    if (this.destroyed) return;
+    this.current.play().catch(() => {
+      /* autoplay refused or source error; poster stays visible */
+    });
+  }
+
+  pause(): void {
+    this.wantPlaying = false;
+    window.clearTimeout(this.timer);
+    for (const v of this.videos) v.pause();
+  }
+
+  destroy(): void {
+    this.destroyed = true;
+    window.clearTimeout(this.timer);
+    for (const v of this.videos) {
+      v.pause();
+      v.removeAttribute('src');
+      v.load(); // releases the decoder and buffered media
+    }
+    this.el.remove();
+  }
+
+  private clampLoop(v: HTMLVideoElement): void {
+    // Guard against metadata that disagrees with scenes.json.
+    if (Number.isFinite(v.duration) && v.duration < this.loop + 0.2) {
+      this.loop = Math.max(1, v.duration - this.handle - 0.05);
+    }
+  }
+
+  private onPlaying(v: HTMLVideoElement): void {
+    if (!this.wantPlaying || this.destroyed) return;
+    if (v === this.current && !this.swapping) this.schedule();
+  }
+
+  private onEnded(v: HTMLVideoElement): void {
+    // Safety net: if a timer was throttled, swap immediately at the very end.
+    if (v === this.current && this.wantPlaying) this.swap();
+  }
+
+  private schedule(): void {
+    window.clearTimeout(this.timer);
+    const v = this.current;
+    const rate = v.playbackRate || 1;
+    const remaining = (this.loop - v.currentTime) / rate;
+    if (remaining <= 0) {
+      this.swap();
+      return;
+    }
+    const rvfc = (v as unknown as { requestVideoFrameCallback?: RVFC }).requestVideoFrameCallback;
+    if (remaining > 0.5 || !rvfc) {
+      // Sleep until shortly before the loop point, then re-check precisely.
+      const lead = rvfc ? 0.4 : 0;
+      this.timer = window.setTimeout(() => this.schedule(), Math.max(0, (remaining - lead) * 1000));
+      return;
+    }
+    // Last ~0.4 s: follow frames until the loop point is reached (~12 callbacks per loop).
+    const tick = (_now: number, meta: { mediaTime: number }) => {
+      if (this.destroyed || !this.wantPlaying || v !== this.current || this.swapping) return;
+      if (meta.mediaTime >= this.loop - 0.02) this.swap();
+      else rvfc.call(v, tick);
+    };
+    rvfc.call(v, tick);
+  }
+
+  private swap(): void {
+    if (this.swapping || this.destroyed) return;
+    this.swapping = true;
+    window.clearTimeout(this.timer);
+    const from = this.current;
+    const to = this.standby;
+    to.currentTime = 0;
+    let settled = false;
+
+    // If the standby never starts (decoder evicted, stalled network), fall back after 1.5 s
+    // instead of leaving the last frame frozen on screen.
+    const watchdog = window.setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      to.pause();
+      this.recover(from);
+    }, 1500);
+
+    const reveal = () => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(watchdog);
+      if (this.destroyed) return;
+      if (!this.wantPlaying) to.pause();
+      // The outgoing picture stays fully opaque underneath while the new one fades in on top.
+      from.classList.replace('is-active', 'is-behind');
+      to.classList.add('is-active');
+      this.active = 1 - this.active;
+      window.setTimeout(() => {
+        if (this.destroyed) return;
+        from.classList.remove('is-behind');
+        from.pause();
+        from.currentTime = 0; // becomes the buffered standby
+        this.swapping = false;
+        if (this.wantPlaying) this.schedule();
+      }, SWAP_FADE_MS + 60);
+    };
+    to.play().then(reveal, () => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(watchdog);
+      this.recover(from);
+    });
+  }
+
+  /** Swap failed or was aborted: keep looping on the current element alone. */
+  private recover(from: HTMLVideoElement): void {
+    this.swapping = false;
+    if (this.destroyed || !this.wantPlaying) return; // aborted by pause()/destroy()
+    from.currentTime = 0;
+    from.play().then(
+      () => this.schedule(),
+      // Still refused (decoder busy, data missing): try again shortly rather than freeze.
+      () => window.setTimeout(() => this.recover(from), 2000),
+    );
+  }
+}

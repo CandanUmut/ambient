@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
+    />
+    <title>Hearth</title>
+    <meta
+      name="description"
+      content="A calm living wallpaper: real fire, rain and ocean footage with real ambient sound and a quiet clock."
+    />
+    <meta name="theme-color" content="#0d0a08" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+  </head>
+  <body>
+    <main id="app" class="app" data-controls="visible">
+      <h1 class="visually-hidden">Hearth</h1>
+      <div class="stage" id="stage" aria-hidden="true"></div>
+      <div class="vignette" aria-hidden="true"></div>
+      <div class="dim" id="dim" aria-hidden="true"></div>
+
+      <div class="clock-frame" id="clock-frame">
+        <div class="clock" id="clock" role="timer" aria-live="off">
+          <time class="clock__time"
+            ><span class="clock__hm"></span
+            ><span class="clock__side"
+              ><span class="clock__period" hidden></span
+              ><span class="clock__ss" hidden></span></span
+          ></time>
+          <p class="clock__date"></p>
+        </div>
+      </div>
+
+      <p class="hint" id="hint" hidden>Tap to begin</p>
+
+      <div class="controls" id="controls">
+        <div class="panel tray" id="tray" role="dialog" aria-label="Scenes" hidden>
+          <ul class="tray__list" id="tray-list"></ul>
+        </div>
+
+        <div
+          class="panel sheet"
+          id="settings"
+          role="dialog"
+          aria-labelledby="settings-title"
+          hidden
+        ></div>
+
+        <nav class="bar" id="bar" aria-label="Hearth controls">
+          <button
+            class="btn"
+            id="btn-scenes"
+            type="button"
+            aria-label="Scenes"
+            aria-expanded="false"
+            aria-controls="tray"
+          ></button>
+          <div class="sound" id="sound">
+            <button
+              class="btn"
+              id="btn-sound"
+              type="button"
+              aria-label="Sound"
+              aria-pressed="false"
+            ></button>
+            <div class="volume">
+              <input
+                id="volume"
+                class="range"
+                type="range"
+                min="0"
+                max="100"
+                step="1"
+                aria-label="Volume"
+              />
+            </div>
+          </div>
+          <button class="btn" id="btn-fullscreen" type="button" aria-label="Full screen"></button>
+          <button
+            class="btn"
+            id="btn-settings"
+            type="button"
+            aria-label="Settings"
+            aria-expanded="false"
+            aria-controls="settings"
+          ></button>
+        </nav>
+      </div>
+      <p class="visually-hidden" id="status" role="status" aria-live="polite"></p>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

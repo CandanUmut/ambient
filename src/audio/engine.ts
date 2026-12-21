@@ -1,0 +1,291 @@
+import { CACHE_INIT } from '../cache-header';
+import { mediaUrl } from '../scenes';
+import type { Scene } from '../types';
+
+interface Voice {
+  sceneId: string;
+  source: AudioBufferSourceNode;
+  gain: GainNode;
+}
+
+const dbToGain = (db: number) => Math.pow(10, db / 20);
+
+/** Equal-power fade curves (sin/cos) so two uncorrelated loops never dip in the middle. */
+function curve(from: number, to: number, steps = 64): Float32Array {
+  const c = new Float32Array(steps);
+  for (let i = 0; i < steps; i++) {
+    const p = i / (steps - 1);
+    const w = to > from ? Math.sin((p * Math.PI) / 2) : Math.cos((p * Math.PI) / 2);
+    c[i] = to > from ? from + (to - from) * w : to + (from - to) * w;
+  }
+  return c;
+}
+
+type HoldableParam = AudioParam & { cancelAndHoldAtTime?: (t: number) => AudioParam };
+
+/**
+ * Fades an AudioParam from wherever it is now. Never throws: engines differ in how they
+ * cancel an automation that is already running, so any failure falls back to a plain set.
+ */
+function rampTo(param: AudioParam, ctx: BaseAudioContext, target: number, seconds: number): void {
+  const t = ctx.currentTime;
+  try {
+    const p = param as HoldableParam;
+    if (p.cancelAndHoldAtTime) {
+      p.cancelAndHoldAtTime(t);
+    } else {
+      const cur = param.value;
+      param.cancelScheduledValues(t);
+      param.setValueAtTime(cur, t);
+    }
+    const cur = param.value;
+    if (seconds < 0.25) {
+      param.linearRampToValueAtTime(target, t + Math.max(seconds, 0.03));
+    } else {
+      try {
+        param.setValueCurveAtTime(curve(cur, target), t + 0.01, seconds);
+      } catch {
+        param.linearRampToValueAtTime(target, t + seconds);
+      }
+    }
+  } catch {
+    try {
+      param.cancelScheduledValues(0);
+    } catch {
+      /* ignore */
+    }
+    param.value = target;
+  }
+}
+
+function preferOpus(): boolean {
+  try {
+    return document.createElement('audio').canPlayType('audio/webm; codecs="opus"') === 'probably';
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Gapless ambient audio with Web Audio:
+ * AudioBufferSourceNode(loop) → scene gain → master gain → gentle limiter → speakers.
+ * Only the active scene and the one fading out stay decoded. The AudioContext runs only
+ * while sound is on and the page is visible; otherwise it is suspended (no audio thread).
+ */
+export class AudioEngine {
+  private ctx: AudioContext | null = null;
+  private master: GainNode | null = null;
+  private voice: Voice | null = null;
+  private fading = new Set<Voice>();
+  private buffers = new Map<string, Promise<AudioBuffer>>();
+  private enabled = false;
+  private visible = document.visibilityState === 'visible';
+  private volume = 0.7;
+  private scene: Scene | null = null;
+  private generation = 0;
+  private offTimer = 0;
+  private readonly opus = preferOpus();
+
+  /** Creates/resumes the AudioContext. Must run inside a user gesture (autoplay policy). */
+  unlock(): void {
+    if (!this.enabled) return; // nothing to play: don't wake the audio device
+    if (!this.ctx) {
+      const Ctx =
+        window.AudioContext ??
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!Ctx) return;
+      // "playback" lets the browser use larger buffers: fewer wake-ups, less battery.
+      this.ctx = new Ctx({ latencyHint: 'playback' });
+      const limiter = this.ctx.createDynamicsCompressor();
+      limiter.threshold.value = -6;
+      limiter.knee.value = 0;
+      limiter.ratio.value = 20;
+      limiter.attack.value = 0.003;
+      limiter.release.value = 0.25;
+      this.master = this.ctx.createGain();
+      this.master.gain.value = 0;
+      this.master.connect(limiter).connect(this.ctx.destination);
+    }
+    this.sync(2);
+  }
+
+  setVolume(v: number): void {
+    this.volume = v;
+    if (this.ctx?.state === 'running') this.applyMaster(0.15);
+  }
+
+  /** Turns sound on/off with a fade. Turning it off releases decoded audio and the device. */
+  setEnabled(on: boolean, fadeSeconds = 2): void {
+    this.enabled = on;
+    window.clearTimeout(this.offTimer);
+    if (!this.ctx) return;
+    if (on) {
+      this.sync(fadeSeconds);
+      return;
+    }
+    this.applyMaster(0.6);
+    const gen = ++this.generation;
+    this.offTimer = window.setTimeout(() => {
+      if (gen !== this.generation || this.enabled) return;
+      this.stopAll();
+      this.sync(0);
+    }, 800);
+  }
+
+  /** Switches to a scene's sound with an equal-power crossfade. */
+  setScene(scene: Scene, crossfadeSeconds = 2): void {
+    this.scene = scene;
+    if (this.enabled && this.ctx) void this.start(scene, crossfadeSeconds);
+  }
+
+  /** Page hidden: silence immediately and suspend the context. */
+  suspend(): void {
+    this.visible = false;
+    this.sync(0);
+  }
+
+  /** Page visible again: resume and fade back in. */
+  resume(): void {
+    this.visible = true;
+    this.sync(1.2);
+  }
+
+  /**
+   * Brings the context to the state we want (running only when sound is on and the page is
+   * visible). Each async step re-checks the wish, so fast hide/show sequences settle correctly.
+   */
+  private sync(fadeIn: number): void {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    if (this.enabled && this.visible) {
+      if (this.scene && this.voice?.sceneId !== this.scene.id) void this.start(this.scene, 0);
+      ctx.resume().then(
+        () => {
+          if (this.enabled && this.visible) this.applyMaster(fadeIn);
+          else this.sync(0);
+        },
+        () => undefined,
+      );
+    } else {
+      if (this.master) rampTo(this.master.gain, ctx, 0, 0.05);
+      ctx.suspend().then(
+        () => {
+          if (this.enabled && this.visible) this.sync(1.2);
+        },
+        () => undefined,
+      );
+    }
+  }
+
+  private applyMaster(seconds: number): void {
+    if (!this.ctx || !this.master) return;
+    const target = this.enabled && this.visible ? this.volume * this.volume : 0; // perceptual taper
+    rampTo(this.master.gain, this.ctx, target, seconds);
+  }
+
+  private load(scene: Scene): Promise<AudioBuffer> {
+    const existing = this.buffers.get(scene.id);
+    if (existing) return existing;
+    const ctx = this.ctx!;
+    const decode = async (path: string) => {
+      const r = await fetch(mediaUrl(path), CACHE_INIT);
+      if (!r.ok) throw new Error(`audio ${r.status}`);
+      return ctx.decodeAudioData(await r.arrayBuffer());
+    };
+    const first = this.opus ? decode(scene.audio.webm) : decode(scene.audio.m4a);
+    const p = first.catch((err: unknown) => {
+      // Opus can fail on some decoders; AAC is the universal fallback.
+      if (!this.opus) throw err;
+      return decode(scene.audio.m4a);
+    });
+    p.catch(() => {
+      if (this.buffers.get(scene.id) === p) this.buffers.delete(scene.id);
+    });
+    this.buffers.set(scene.id, p);
+    return p;
+  }
+
+  private async start(scene: Scene, crossfade: number): Promise<void> {
+    // Always take a new generation, so an older pending load can never start afterwards
+    // (A → B → A quickly must end on A).
+    const gen = ++this.generation;
+    if (this.voice?.sceneId === scene.id) {
+      this.release();
+      return;
+    }
+    let buffer: AudioBuffer;
+    try {
+      buffer = await this.load(scene);
+    } catch {
+      return; // silent failure: the scene still looks right; sound simply stays quiet
+    }
+    if (gen !== this.generation || !this.ctx || !this.master || !this.enabled) return;
+    if (this.voice?.sceneId === scene.id) return;
+
+    const ctx = this.ctx;
+    const { loopSeconds, handleSeconds, gainDb } = scene.audio;
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.loop = true;
+    // Loop between two points one loop-length apart inside the handles (PLAN.md §1).
+    const loopEnd = Math.min(handleSeconds + loopSeconds, buffer.duration);
+    const loopStart = Math.max(0, loopEnd - loopSeconds);
+    source.loopStart = loopStart;
+    source.loopEnd = loopEnd;
+    const gain = ctx.createGain();
+    gain.gain.value = 0;
+    source.connect(gain).connect(this.master);
+    // Start somewhere inside the loop so a scene doesn't always open on the same second.
+    source.start(ctx.currentTime + 0.02, loopStart + Math.random() * loopSeconds * 0.5);
+    rampTo(gain.gain, ctx, dbToGain(gainDb), Math.max(crossfade, 0.05));
+
+    const old = this.voice;
+    this.voice = { sceneId: scene.id, source, gain };
+    if (old) this.fadeOut(old, Math.max(crossfade, 0.05));
+    this.release();
+  }
+
+  private fadeOut(v: Voice, seconds: number): void {
+    const ctx = this.ctx!;
+    rampTo(v.gain.gain, ctx, 0, seconds);
+    this.fading.add(v);
+    const done = () => {
+      v.source.disconnect();
+      v.gain.disconnect();
+      this.fading.delete(v);
+      this.release();
+    };
+    v.source.onended = done;
+    try {
+      v.source.stop(ctx.currentTime + seconds + 0.1);
+    } catch {
+      done();
+    }
+  }
+
+  /** Drops decoded buffers that no voice is using any more. */
+  private release(): void {
+    const keep = new Set<string>();
+    if (this.voice) keep.add(this.voice.sceneId);
+    for (const v of this.fading) keep.add(v.sceneId);
+    if (this.scene && this.enabled) keep.add(this.scene.id);
+    for (const id of [...this.buffers.keys()]) if (!keep.has(id)) this.buffers.delete(id);
+  }
+
+  private stopAll(): void {
+    for (const v of [this.voice, ...this.fading]) {
+      if (!v) continue;
+      v.source.onended = null;
+      try {
+        v.source.stop();
+      } catch {
+        /* already stopped */
+      }
+      v.source.disconnect();
+      v.gain.disconnect();
+    }
+    this.voice = null;
+    this.fading.clear();
+    this.buffers.clear();
+  }
+}

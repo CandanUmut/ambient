@@ -1,1 +1,87 @@
-# ambient
+# Hearth
+
+A calm, premium ambient "living wallpaper" for tablets and laptops: real filmed scenes, real
+recorded sound and a quiet, elegant clock. Open it, tap once, enjoy.
+
+**Live:** https://candanumut.github.io/ambient/
+
+![Hearth – fireplace scene on a laptop](docs/screenshots/fireplace-laptop-1440.jpg)
+
+- **Scenes:** Fireplace · Rain on a window · Ocean at dusk. Seamless video loops with matching
+  ambient sound that loops gaplessly.
+- **Clock:** thin numerals, tabular figures, 12h/24h, optional seconds and date, three sizes,
+  three positions, and gentle burn-in protection that moves it a few pixels every 5 minutes.
+- **Made to run for hours:** hardware-decoded H.264, no per-frame JavaScript, no WebGL, and the
+  screen is kept awake (Wake Lock). It pauses when hidden and resumes smoothly.
+- **Works offline** after the first visit. Each scene you play is cached.
+- **Private:** no accounts, ads, tracking or analytics.
+
+## Using it
+
+| Action                  | How                                                                                              |
+| ----------------------- | ------------------------------------------------------------------------------------------------ |
+| Start                   | Tap anywhere: it goes full screen, keeps the screen awake, and fades the sound in if sound is on |
+| Show the controls       | Tap, move the mouse or press a key. They fade away after 4 s                                     |
+| Change scene            | Scenes button, or keys **1–9** on a laptop                                                       |
+| Sound on/off and volume | Speaker button and its slider, or **S**                                                          |
+| Full screen             | Corner button, or **F**                                                                          |
+| Settings                | Sliders button: time format, seconds, date, clock size and position, dim, video quality, About   |
+| Close a panel           | Tap outside it, or **Esc**                                                                       |
+
+Sound is off on the very first visit; after that, Hearth remembers your choice, your volume,
+the last scene and all settings.
+
+### Install on an Android tablet
+
+1. Open the live link in **Chrome**.
+2. Tap **⋮** (top right) and choose **Add to Home screen**, then **Install**.
+3. Launch Hearth from the home screen. It opens full screen like an app and works offline for
+   scenes you have already watched.
+
+Tip: in Android settings, **Display → Screen timeout** can stay as it is. Hearth keeps the
+screen on while it is open. For an always-on bedside or desk display, plug the tablet in.
+
+## Development
+
+Requirements: Node 20+, ffmpeg 6+ (for media), Python 3 with numpy (for media QA), and Google
+Chrome (or Microsoft Edge on Windows) for the end-to-end tests.
+
+```bash
+npm install
+npm run dev            # local dev server
+npm run build          # typecheck + production build + size budgets
+npm run preview:host   # serve the build on your network (open it on the tablet)
+npm run lint           # ESLint + Prettier
+npm test               # unit tests (Vitest)
+npm run test:e2e       # end-to-end tests (Playwright)
+npm run screenshots    # docs/screenshots/*
+npm run lhci           # Lighthouse CI
+```
+
+Pushing to `main` runs every check, then builds with the `/ambient/` base path and deploys to
+GitHub Pages (`.github/workflows/ci.yml`). Pull requests run the same checks.
+
+## Adding a scene
+
+1. Put the raw video and sound in `assets-raw/<scene-id>/` (git-ignored). Use footage that is
+   ≥ 1080p and shot on a tripod, and sound that is ≥ 1 minute with no voices or music. Both need a
+   license that allows free use and redistribution, such as CC0, CC BY, or the Pexels or Mixkit licenses.
+2. Create `scripts/recipes/<scene-id>.env`, copying an existing one. Set the source files, the
+   start offsets and the loop and crossfade lengths, plus an optional grade or crop.
+3. Run `bash scripts/process-media.sh <scene-id>`. It writes `public/media/<scene-id>/` with the
+   1080p and 720p videos, the poster, and AAC and Opus audio, and prints the loop values.
+4. Run `python -I scripts/media_qa.py <scene-id>`. It checks the loop seams, loudness and size budgets.
+5. Add one entry to `src/scenes.json` with the id, name, accent color, files, loop values from
+   step 3, and credits. The scene shows up in the picker, the keyboard shortcuts and the About page.
+
+`docs/PLAN.md` explains how the loops are built: each file carries a short "handle" of its own
+loop, so the player can switch between two copies without a visible or audible seam.
+
+## Credits
+
+Every video and sound is listed with its author, source and license in [CREDITS.md](CREDITS.md)
+and in the app under **Settings → About & credits**. The clock typeface is
+[Inter](https://rsms.me/inter/) by Rasmus Andersson (SIL Open Font License 1.1).
+
+Code: MIT. The media files are **not** covered by the MIT license; see the media license note in
+[CREDITS.md](CREDITS.md).

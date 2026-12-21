@@ -1,0 +1,139 @@
+{
+  "scenes": [
+    {
+      "id": "fireplace",
+      "name": "Fireplace",
+      "accent": "#e0975f",
+      "poster": "media/fireplace/poster.webp",
+      "video": {
+        "loopSeconds": 42.92,
+        "handleSeconds": 1,
+        "sources": {
+          "1080": "media/fireplace/video-1080.mp4",
+          "720": "media/fireplace/video-720.mp4"
+        }
+      },
+      "audio": {
+        "loopSeconds": 100,
+        "handleSeconds": 0.5,
+        "m4a": "media/fireplace/audio.m4a",
+        "webm": "media/fireplace/audio.webm",
+        "gainDb": 0
+      },
+      "credits": [
+        {
+          "kind": "Video",
+          "title": "Cozy Indoor Wood Fire Flames at Night",
+          "author": "Elgiba Movie",
+          "authorUrl": "https://www.pexels.com/@elgiba-movie-202383754/",
+          "source": "Pexels",
+          "sourceUrl": "https://www.pexels.com/video/cozy-indoor-wood-fire-flames-at-night-30715476/",
+          "license": "Pexels License",
+          "licenseUrl": "https://www.pexels.com/license/",
+          "changes": "Trimmed to a seamless loop, lightly graded, re-encoded"
+        },
+        {
+          "kind": "Sound",
+          "title": "Fireplace for Six Minutes (Stereo)",
+          "author": "petebuchwald",
+          "authorUrl": "https://freesound.org/people/petebuchwald/",
+          "source": "Freesound",
+          "sourceUrl": "https://freesound.org/people/petebuchwald/sounds/496130/",
+          "license": "CC0 1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "changes": "Trimmed to a seamless loop, de-clicked, loudness-normalized"
+        }
+      ]
+    },
+    {
+      "id": "rain",
+      "name": "Rain on a window",
+      "accent": "#8fa9c4",
+      "poster": "media/rain/poster.webp",
+      "video": {
+        "loopSeconds": 40,
+        "handleSeconds": 1,
+        "sources": {
+          "1080": "media/rain/video-1080.mp4",
+          "720": "media/rain/video-720.mp4"
+        }
+      },
+      "audio": {
+        "loopSeconds": 100,
+        "handleSeconds": 0.5,
+        "m4a": "media/rain/audio.m4a",
+        "webm": "media/rain/audio.webm",
+        "gainDb": 0
+      },
+      "credits": [
+        {
+          "kind": "Video",
+          "title": "Rain Water Sliding Down The Glass Window Surface",
+          "author": "Aleks BM",
+          "authorUrl": "https://www.pexels.com/@aleks-bm-3474052/",
+          "source": "Pexels",
+          "sourceUrl": "https://www.pexels.com/video/rain-water-sliding-down-the-glass-window-surface-5197762/",
+          "license": "Pexels License",
+          "licenseUrl": "https://www.pexels.com/license/",
+          "changes": "Trimmed to a seamless loop, graded darker, re-encoded"
+        },
+        {
+          "kind": "Sound",
+          "title": "Rain as heard from inside a greenhouse",
+          "author": "richwise",
+          "authorUrl": "https://freesound.org/people/richwise/",
+          "source": "Freesound",
+          "sourceUrl": "https://freesound.org/people/richwise/sounds/724263/",
+          "license": "CC0 1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "changes": "Trimmed to a seamless loop, de-clicked, loudness-normalized"
+        }
+      ]
+    },
+    {
+      "id": "ocean",
+      "name": "Ocean at dusk",
+      "accent": "#86a6c0",
+      "poster": "media/ocean/poster.webp",
+      "video": {
+        "loopSeconds": 37.2,
+        "handleSeconds": 1,
+        "sources": {
+          "1080": "media/ocean/video-1080.mp4",
+          "720": "media/ocean/video-720.mp4"
+        }
+      },
+      "audio": {
+        "loopSeconds": 100,
+        "handleSeconds": 0.5,
+        "m4a": "media/ocean/audio.m4a",
+        "webm": "media/ocean/audio.webm",
+        "gainDb": 0
+      },
+      "credits": [
+        {
+          "kind": "Video",
+          "title": "Waves Hitting the Shore at Night",
+          "author": "Engin Akyurt",
+          "authorUrl": "https://www.pexels.com/@enginakyurt/",
+          "source": "Pexels",
+          "sourceUrl": "https://www.pexels.com/video/waves-hitting-the-shore-at-night-5560759/",
+          "license": "Pexels License",
+          "licenseUrl": "https://www.pexels.com/license/",
+          "changes": "Stabilized, cropped, trimmed to a seamless loop, lightly graded, re-encoded"
+        },
+        {
+          "kind": "Sound",
+          "title": "Calm ocean waves",
+          "author": "SamsterBirdies",
+          "authorUrl": "https://freesound.org/people/SamsterBirdies/",
+          "source": "Freesound",
+          "sourceUrl": "https://freesound.org/people/SamsterBirdies/sounds/578524/",
+          "license": "CC0 1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "changes": "Trimmed to a seamless loop, low rumble filtered, loudness-normalized"
+        }
+      ]
+    }
+  ]
+}

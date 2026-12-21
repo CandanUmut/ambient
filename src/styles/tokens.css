@@ -1,0 +1,53 @@
+/* Registered so the accent can animate smoothly between scenes. */
+@property --accent {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #d9a066;
+}
+
+:root {
+  --accent: #d9a066;
+
+  /* Ink: warm off-white, never pure white. */
+  --ink: #f2ede6;
+  --ink-2: rgb(242 237 230 / 0.74);
+  --ink-3: rgb(242 237 230 / 0.52);
+  --bg: #0d0a08;
+
+  /* Surfaces */
+  --glass: rgb(20 16 13 / 0.56);
+  --glass-strong: rgb(22 17 14 / 0.84);
+  --hairline: rgb(255 244 232 / 0.1);
+  --hover: rgb(255 244 232 / 0.08);
+  --press: rgb(255 244 232 / 0.13);
+  --selected: rgb(255 244 232 / 0.15);
+
+  /* Spacing scale */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+
+  --r-s: 12px;
+  --r-m: 20px;
+  --r-l: 28px;
+
+  /* Motion: slow and eased, never bouncy. */
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-inout: cubic-bezier(0.45, 0, 0.2, 1);
+  --t-fast: 200ms;
+  --t-ui: 320ms;
+  --t-slow: 400ms;
+  --t-scene: 1200ms;
+
+  --font: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --bar-bottom: calc(max(20px, var(--safe-b)) + 4px);
+  --bar-height: 62px;
+
+  transition: --accent var(--t-scene) var(--ease-inout);
+}
