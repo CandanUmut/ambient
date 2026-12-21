@@ -72,13 +72,13 @@ test.describe('Hearth', () => {
     await sheet.getByRole('radio', { name: '24h' }).check();
     await sheet.getByRole('switch', { name: 'Show seconds' }).check();
     await sheet.getByRole('radio', { name: 'L', exact: true }).check();
-    await sheet.getByRole('radio', { name: 'Top right' }).check();
+    await sheet.getByRole('radio', { name: 'Top left' }).check();
     await sheet.getByRole('slider', { name: 'Dim' }).fill('30');
     await page.keyboard.press('Escape');
     await expect(sheet).toBeHidden();
     await page.reload();
     await expect(page.locator('#app')).toHaveAttribute('data-clock-size', 'l');
-    await expect(page.locator('#app')).toHaveAttribute('data-clock-position', 'top-right');
+    await expect(page.locator('#app')).toHaveAttribute('data-clock-position', 'top-left');
     await expect(page.locator('.clock__ss')).toBeVisible();
     await expect(page.locator('.clock__period')).toBeHidden();
     await expect(page.locator('.dim')).toHaveCSS('opacity', '0.3');

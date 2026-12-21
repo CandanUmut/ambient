@@ -90,7 +90,7 @@ crossfades video (1.2 s) and audio (2 s) with the new scene's poster underneath,
 **Settings.** A bottom sheet on touch / narrow screens, a compact floating panel on laptops.
 
 - Time: 12h / 24h (default 12h) · Show seconds (off) · Show date (on)
-- Clock: size S / M / L · position Center / Bottom-left / Top-right
+- Clock: size S / M / L · position Bottom-left (default) / Top-left / Center
 - Dim: 0–70 % darkening overlay
 - Video quality: Auto / 1080p / 720p (Auto = 1080p when the screen's long side × DPR ≥ 1600 and
   Save-Data is off, otherwise 720p)

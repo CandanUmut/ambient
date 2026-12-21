@@ -38,7 +38,7 @@ describe('settings store', () => {
       getItem: (k: string) => mem.get(k) ?? null,
       setItem: (k: string, v: string) => void mem.set(k, v),
     };
-    const s = { ...DEFAULTS, sound: true, volume: 0.42, clockPosition: 'top-right' as const };
+    const s = { ...DEFAULTS, sound: true, volume: 0.42, clockPosition: 'top-left' as const };
     expect(saveSettings(s, storage)).toBe(true);
     expect(loadSettings(storage)).toEqual(s);
     expect(

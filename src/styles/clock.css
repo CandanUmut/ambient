@@ -23,8 +23,8 @@
   padding-bottom: max(6vmin, calc(var(--bar-bottom) + var(--bar-height) + 24px));
 }
 
-.app[data-clock-position='top-right'] .clock-frame {
-  place-items: start end;
+.app[data-clock-position='top-left'] .clock-frame {
+  place-items: start start;
 }
 
 .clock {
@@ -53,11 +53,9 @@
   opacity: 1;
 }
 
-.app[data-clock-position='bottom-left'] .clock {
+.app[data-clock-position='bottom-left'] .clock,
+.app[data-clock-position='top-left'] .clock {
   text-align: left;
-}
-.app[data-clock-position='top-right'] .clock {
-  text-align: right;
 }
 
 .clock__time {
@@ -119,9 +117,10 @@
     0 2px 18px rgb(0 0 0 / 0.35);
 }
 
-.app[data-clock-position='top-right'] .clock__date {
-  padding-left: 0;
-  margin-right: -0.28em;
+.app[data-clock-position='bottom-left'] .clock__date,
+.app[data-clock-position='top-left'] .clock__date {
+  /* Align the date's first letter with the numerals' edge. */
+  padding-left: 0.06em;
 }
 
 @media (prefers-reduced-motion: reduce) {

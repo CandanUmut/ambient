@@ -98,9 +98,9 @@ export class SettingsView {
         'Position',
         'clockPosition',
         [
-          { value: 'center', label: 'Center' },
           { value: 'bottom-left', label: 'Bottom left' },
-          { value: 'top-right', label: 'Top right' },
+          { value: 'top-left', label: 'Top left' },
+          { value: 'center', label: 'Center' },
         ],
         (s) => s.clockPosition,
         (v) => ({ clockPosition: v as Settings['clockPosition'] }),

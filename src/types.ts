@@ -1,7 +1,7 @@
 export type Quality = '1080' | '720';
 export type QualitySetting = 'auto' | Quality;
 export type ClockSize = 's' | 'm' | 'l';
-export type ClockPosition = 'center' | 'bottom-left' | 'top-right';
+export type ClockPosition = 'bottom-left' | 'top-left' | 'center';
 
 export interface Credit {
   /** What the asset is, e.g. "Video" or "Sound". */
