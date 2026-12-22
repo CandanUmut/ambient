@@ -90,7 +90,7 @@ export interface Settings {
   keepControls: boolean;
   /** Single-key shortcuts (S, F, H, 1–9); can be turned off (WCAG 2.1.4). */
   shortcuts: boolean;
-  /** Dim to at least NIGHT_DIM between 22:00 and 07:00. */
+  /** Follow the time of day: warmer text in the evening, dim to NIGHT_DIM from 22:00 to 07:00. */
   nightDim: boolean;
   /** Show a still frame instead of moving video (reduced motion); sound keeps playing. */
   still: boolean;

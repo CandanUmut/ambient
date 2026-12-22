@@ -4,8 +4,16 @@
   --edge: max(6vmin, 28px);
   /* Bottom clearance for text: room for the control bar in portrait, the plain edge otherwise. */
   --edge-b: max(6vmin, calc(var(--bar-bottom) + var(--bar-height) + 24px));
-  /* Text colour: warm white with a breath of the scene's accent, unless one is chosen. */
-  --text: var(--text-color, color-mix(in oklab, var(--ink) 88%, var(--accent)));
+  /* Text colour: warm white with a breath of the scene's accent, unless one is chosen; when
+     following the time of day it also takes on the light of the hour. */
+  --text: var(
+    --text-color,
+    color-mix(
+      in oklab,
+      color-mix(in oklab, var(--ink) 88%, var(--accent)) calc(100% - var(--ink-warm-amt, 0%)),
+      var(--ink-warmth, #fff)
+    )
+  );
   --text-shadow-big:
     0 1px 2px rgb(0 0 0 / 0.16), 0 4px 28px rgb(0 0 0 / 0.3), 0 0 90px rgb(0 0 0 / 0.22);
   /* A tight contact shadow first: blur alone can't lift small text off fine, bright texture. */
@@ -355,4 +363,18 @@
   .clock__digit.is-new {
     animation: none;
   }
+}
+
+/* Evening light: the ink follows the hour (only with the Scene colour; a chosen colour wins). */
+.app[data-light='evening'] {
+  --ink-warmth: #f2b880;
+  --ink-warm-amt: 8%;
+}
+.app[data-light='night'] {
+  --ink-warmth: #f2b880;
+  --ink-warm-amt: 16%;
+}
+.app[data-light='dawn'] {
+  --ink-warmth: #d3dfec;
+  --ink-warm-amt: 8%;
 }

@@ -19,6 +19,8 @@ export interface SettingsViewOptions {
   onClose: () => void;
   /** Appearance is open: the app lifts the clock into view while it is being styled. */
   onPreview: (on: boolean) => void;
+  /** The night floor for Dim, when following the time of day puts it in effect (else null). */
+  nightFloor: () => number | null;
   /** Brings the text back from picture only (what was showing before). */
   onShowText: () => void;
   /** Sleep timer (this session only): minutes, or 0 to cancel. Returns the end time or null. */
@@ -334,6 +336,7 @@ export class SettingsView {
       this.group(
         null,
         this.dimRow(),
+        this.nightNote(),
         this.link('appearance', 'Appearance', (s) => {
           const face = FACES.find((f) => f.value === s.typeface)?.label ?? '';
           return `${face} · ${colorName(s.textColor)}`;
@@ -353,6 +356,24 @@ export class SettingsView {
       ),
       shortcuts,
     );
+  }
+
+  /** At night the picture is held at least this dim; say so, or the slider seems not to work. */
+  private nightNote(): HTMLElement {
+    const btn = h(
+      'button',
+      { class: 'text-btn', type: 'button', 'data-goto': 'playback' },
+      'Change',
+    );
+    btn.addEventListener('click', () => this.show('playback'));
+    const text = h('span', {});
+    const note = h('div', { class: 'note note--action', hidden: true }, text, btn);
+    this.sync.push((s) => {
+      const floor = this.o.nightFloor();
+      note.hidden = floor === null || s.dim >= floor;
+      text.textContent = `Dimmed to ${Math.round((floor ?? 0) * 100)}% for the night.`;
+    });
+    return note;
   }
 
   private dimRow(): HTMLElement {
@@ -765,14 +786,14 @@ export class SettingsView {
           'Auto picks 1080p on large screens and 720p on smaller ones or with Data Saver on.',
         ),
         this.toggle(
-          'Dim at night',
+          'Follow the time of day',
           (s) => s.nightDim,
           (on) => ({ nightDim: on }),
         ),
         h(
           'p',
           { class: 'note' },
-          'From 10 PM to 7 AM the picture dims to at least 60 %, and brightens again in the morning.',
+          'The text warms in the evening and cools at dawn, and from 10 PM to 7 AM the picture dims to at least 50 %, like the light in a room.',
         ),
         this.toggle(
           'Still picture',

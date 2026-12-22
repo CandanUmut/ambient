@@ -33,7 +33,7 @@ export const DEFAULTS: Readonly<Settings> = Object.freeze({
   weatherCondition: true,
   keepControls: false,
   shortcuts: true,
-  nightDim: false,
+  nightDim: true,
   still: false,
 });
 

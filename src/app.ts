@@ -27,7 +27,7 @@ import { defaultUnit, describe, formatTemp, type Reading, WeatherService } from 
 const CONTROLS_IDLE_MS = 4000;
 const ASK_WEATHER_AFTER_MS = 8000;
 const HOLD_MS = 600;
-const NIGHT_DIM = 0.6;
+const NIGHT_DIM = 0.5;
 
 /** Relative luminance of #rrggbb (0 = black, 1 = white). */
 function luminance(hex: string): number {
@@ -75,6 +75,11 @@ export function startApp(): void {
 
   // Night dimming: the room is dark, so the picture is too (never brighter than the user's own dim).
   const isNight = (d = new Date()) => d.getHours() >= 22 || d.getHours() < 7;
+  /** The light of the hour: the text warms in the evening and at night, cools at dawn. */
+  const lightBand = (d = new Date()) => {
+    const h = d.getHours();
+    return h >= 22 || h < 5 ? 'night' : h < 8 ? 'dawn' : h >= 18 ? 'evening' : 'day';
+  };
   const effectiveDim = () =>
     settings.nightDim && isNight() ? Math.max(settings.dim, NIGHT_DIM) : settings.dim;
   const applyLook = () => {
@@ -286,6 +291,7 @@ export function startApp(): void {
   const settingsView = new SettingsView(byId('settings'), {
     sleep: { set: (m) => setSleep(m), endsAt: () => sleepEnd },
     onShowText: () => toggleText(),
+    nightFloor: () => (settings.nightDim && isNight() ? NIGHT_DIM : null),
     scenes,
     wakeLockSupported: wakeLock.supported,
     finePointer: fine,
@@ -345,6 +351,7 @@ export function startApp(): void {
     if ('hour12' in patch || 'seconds' in patch || 'date' in patch) clock.setOptions(settings);
     if ('quality' in patch && quality() !== prevQuality) stage.show(scene, quality());
     if ('still' in patch) stage.setStill(settings.still);
+    if ('nightDim' in patch) followDay();
     if ('tempUnit' in patch || 'weatherCondition' in patch) renderWeather();
     if ('weather' in patch) {
       if (settings.weather) {
@@ -639,15 +646,21 @@ export function startApp(): void {
   tray.setActive(scene.id);
   stage.setStill(settings.still);
   stage.show(scene, quality(), { instant: true });
-  // Night dimming follows the clock; a minute's resolution is plenty (and costs nothing).
-  let wasNight = isNight();
-  window.setInterval(() => {
-    if (isNight() === wasNight) return;
-    wasNight = isNight();
-    app.dataset.night = String(wasNight);
+  // Following the time of day: a minute's resolution is plenty (and costs nothing). The text
+  // warms or cools with the hour, and the picture dims at night, over the same slow 90 s.
+  let lastHour = '';
+  const followDay = () => {
+    const key = `${settings.nightDim}|${lightBand()}|${isNight()}`;
+    if (key === lastHour) return;
+    lastHour = key;
+    app.dataset.night = String(isNight());
+    if (settings.nightDim) app.dataset.light = lightBand();
+    else delete app.dataset.light;
     applyLook();
-  }, 60_000);
-  app.dataset.night = String(wasNight);
+    settingsView.update(settings);
+  };
+  window.setInterval(followDay, 60_000);
+  followDay();
   // Keep the screen awake from the start; browsers that insist on a gesture get it on the
   // first tap (begin) instead.
   void wakeLock.acquire();

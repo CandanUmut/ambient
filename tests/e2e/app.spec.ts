@@ -126,7 +126,8 @@ test.describe('Hearth', () => {
     const dim = await page.evaluate(() =>
       getComputedStyle(document.getElementById('app')!).getPropertyValue('--dim').trim(),
     );
-    expect(Number(dim)).toBeCloseTo(0.6);
+    expect(Number(dim)).toBeCloseTo(0.5);
+    await expect(page.locator('#app')).toHaveAttribute('data-light', 'night');
   });
 
   test('press and hold on the picture hides and brings back the text (touch)', async ({ page }) => {
@@ -173,7 +174,7 @@ test.describe('Hearth', () => {
   });
 
   test('settings persist across reloads', async ({ page }) => {
-    await seed(page, { visited: true });
+    await seed(page, { visited: true, nightDim: false });
     await page.goto('./');
     await page.locator('#btn-settings').click();
     const sheet = page.locator('#settings');
