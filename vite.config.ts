@@ -50,7 +50,8 @@ export default defineConfig({
         id: base,
         name: 'Hearth',
         short_name: 'Hearth',
-        description: 'A calm living wallpaper: real fire, rain and ocean, with a quiet clock.',
+        description:
+          'A calm living wallpaper: filmed places with their real sound, and a quiet clock.',
         lang: 'en',
         start_url: base,
         scope: base,

@@ -5,11 +5,14 @@
 export class IdleHider {
   private timer = 0;
   private lastPoke = 0;
+  /** True when the latest touch or key is what brought the controls back. */
+  woke = false;
 
   constructor(
     private readonly app: HTMLElement,
     private readonly delayMs: number,
     private readonly isHeld: () => boolean,
+    private readonly onHide: () => void = () => undefined,
   ) {
     const poke = () => this.poke();
     const opts = { passive: true, capture: true } as const;
@@ -33,11 +36,23 @@ export class IdleHider {
     return this.app.dataset.controls === 'hidden';
   }
 
-  poke(): void {
-    this.lastPoke = performance.now();
+  /** Shows the controls and starts the quiet period again (`delayMs`: a longer first one). */
+  poke(delayMs = this.delayMs): void {
+    const now = performance.now();
+    // One tap arrives as several events (pointerdown, then touchstart): judge it by the first.
+    if (this.hidden) this.woke = true;
+    else if (now - this.lastPoke > 300) this.woke = false;
+    this.lastPoke = now;
     if (this.app.dataset.controls !== 'visible') this.app.dataset.controls = 'visible';
     window.clearTimeout(this.timer);
-    this.timer = window.setTimeout(() => this.hide(), this.delayMs);
+    this.timer = window.setTimeout(() => this.hide(), delayMs);
+  }
+
+  /** Hides the controls at once, unless something holds them. */
+  dismiss(): void {
+    if (this.isHeld()) return;
+    window.clearTimeout(this.timer);
+    this.app.dataset.controls = 'hidden';
   }
 
   private hide(): void {
@@ -48,5 +63,6 @@ export class IdleHider {
     // The app holds the controls while one of them has keyboard focus, so focus is never
     // left on an invisible button and never thrown away.
     this.app.dataset.controls = 'hidden';
+    this.onHide();
   }
 }

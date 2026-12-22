@@ -10,9 +10,21 @@ export class SceneTray {
     list: HTMLElement,
     scenes: Scene[],
     showKeys: boolean,
-    onPick: (scene: Scene) => void,
+    /** `card` is the picture that was chosen; `byPointer` is false for a keyboard choice. */
+    onPick: (scene: Scene, card: HTMLElement, byPointer: boolean) => void,
   ) {
     scenes.forEach((scene, i) => {
+      const img = h('img', {
+        class: 'card__img',
+        src: assetUrl(scene.poster),
+        alt: '',
+        width: 192,
+        height: 240,
+        loading: 'lazy',
+        decoding: 'async',
+        // Keep the subject in view: the arch shows a narrow slice of a wide picture.
+        style: scene.focus ? `object-position:${scene.focus}` : undefined,
+      });
       const btn = h(
         'button',
         {
@@ -21,15 +33,7 @@ export class SceneTray {
           'data-scene': scene.id,
           style: `--card-accent:${scene.accent}`,
         },
-        h('img', {
-          class: 'card__img',
-          src: assetUrl(scene.poster),
-          alt: '',
-          width: 192,
-          height: 108,
-          loading: 'lazy',
-          decoding: 'async',
-        }),
+        img,
         h(
           'span',
           { class: 'card__label' },
@@ -44,27 +48,27 @@ export class SceneTray {
             : null,
         ),
       );
-      btn.addEventListener('click', () => onPick(scene));
+      btn.addEventListener('click', (e) => onPick(scene, img, e.detail > 0));
       this.buttons.set(scene.id, btn);
       list.append(h('li', {}, btn));
     });
   }
 
-  /** Fades the right edge while more cards are scrolled out of view. */
-  static watchOverflow(list: HTMLElement): () => void {
-    const check = () => {
-      const more = list.scrollLeft + list.clientWidth < list.scrollWidth - 4;
-      list.classList.toggle('is-clipped', more);
-    };
-    list.addEventListener('scroll', check, { passive: true });
-    window.addEventListener('resize', check);
-    return check;
-  }
-
   setActive(id: string): void {
     for (const [sid, btn] of this.buttons) {
+      btn.toggleAttribute('data-autofocus', sid === id); // the picker opens on it
       if (sid === id) btn.setAttribute('aria-current', 'true');
       else btn.removeAttribute('aria-current');
+    }
+  }
+
+  /** Offline: says which places have never been played here, before anyone walks into one. */
+  setAway(away: ReadonlySet<string>): void {
+    for (const [id, btn] of this.buttons) {
+      const sub = btn.querySelector<HTMLElement>('.card__sub')!;
+      sub.dataset.tagline ??= sub.textContent ?? '';
+      sub.textContent = away.has(id) ? 'Needs internet' : sub.dataset.tagline;
+      btn.classList.toggle('is-away', away.has(id));
     }
   }
 }

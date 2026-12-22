@@ -43,7 +43,9 @@ export class Panel {
       this.el.hidden = true;
     }, 400);
     if (restoreFocus && this.el.contains(document.activeElement)) {
-      (this.returnFocus ?? this.trigger).focus({ preventScroll: true });
+      // The button that opened this may have gone since (the sleep timer's, once it is off).
+      const back = this.returnFocus?.getClientRects().length ? this.returnFocus : this.trigger;
+      back.focus({ preventScroll: true });
     }
     this.onToggle(false);
   }

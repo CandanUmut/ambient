@@ -75,10 +75,8 @@ export interface Settings {
   visited: boolean;
   /** Show the clock at all (date and weather can still show on their own). */
   showClock: boolean;
-  /** Show the current weather (asks for location once). */
+  /** Show the current weather (once a place is set). */
   weather: boolean;
-  /** True once the location question has been asked, whatever the answer. */
-  weatherAsked: boolean;
   tempUnit: TempUnitSetting;
   /** Text colour for clock, date and weather: 'scene' (follows the scene) or #rrggbb. */
   textColor: string;
@@ -90,7 +88,7 @@ export interface Settings {
   weatherCondition: boolean;
   /** Never auto-hide the controls (screen-reader and switch users). */
   keepControls: boolean;
-  /** Single-key shortcuts (S, F, H, 1–9); can be turned off (WCAG 2.1.4). */
+  /** Single-key shortcuts (S, F, H, arrows, 1–9); can be turned off (WCAG 2.1.4). */
   shortcuts: boolean;
   /** Follow the time of day: warmer text in the evening, dim to NIGHT_DIM from 22:00 to 07:00. */
   nightDim: boolean;
@@ -100,4 +98,10 @@ export interface Settings {
   blend: string;
   /** Level of the blended sound, 0.1–1. */
   blendLevel: number;
+  /** "Outside now": the scene follows the real sky (weather/outside.ts). */
+  follow: boolean;
+  /** Go full screen on the first tap; off once someone has left full screen themselves. */
+  autoFullscreen: boolean;
+  /** True once the swipe gesture has been mentioned (touch). */
+  swipeHinted: boolean;
 }

@@ -35,36 +35,29 @@
               ><span class="clock__ss" hidden></span></span
           ></time>
           <p class="clock__date"></p>
+          <p class="weather" id="weather" hidden>
+            <span class="weather__cond"></span><span class="weather__temp"></span>
+          </p>
         </div>
+        <p class="scene-title" id="scene-title" aria-hidden="true" hidden>
+          <span class="scene-title__name"></span><span class="scene-title__sub"></span>
+        </p>
       </div>
-
-      <div class="weather" id="weather" hidden>
-        <span class="weather__temp"></span><span class="weather__cond"></span>
-      </div>
-
-      <p class="scene-title" id="scene-title" aria-hidden="true" hidden>
-        <span class="scene-title__name"></span><span class="scene-title__sub"></span>
-      </p>
 
       <div class="welcome" id="welcome" hidden>
+        <!-- The mark, drawn at full size around the living picture (see welcome.css). -->
+        <svg class="welcome__arch" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <path
+            pathLength="1"
+            d="M23.5 26.5V14a9 9 0 0 0-18 0v12.5h21"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
         <div class="welcome__inner">
-          <svg class="welcome__mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-            <path
-              class="mark-line"
-              pathLength="1"
-              d="M23.5 26.5V14a9 9 0 0 0-18 0v12.5h21"
-              stroke="currentColor"
-              stroke-width="2.5"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
-            <path
-              class="mark-flame"
-              d="M14.5 10.5c2.9 3.4 4.5 5.9 4.5 8.1a4.5 4.5 0 0 1-9 0c0-2.2 1.6-4.7 4.5-8.1Z"
-            />
-          </svg>
           <p class="welcome__word">hearth</p>
-          <p class="welcome__line">Real places, real sound, a quiet clock.</p>
+          <p class="welcome__line">Real places, gentle sound, a quiet clock.</p>
           <div class="welcome__actions">
             <button class="welcome__begin" id="begin" type="button">Begin with sound</button>
             <button class="welcome__quiet" id="begin-quiet" type="button">Begin quietly</button>
@@ -72,22 +65,19 @@
         </div>
       </div>
 
-      <p class="hint" id="hint" hidden>Tap to begin</p>
+      <p class="hint" id="hint" hidden></p>
       <p class="toast" id="toast" role="status" aria-live="polite"></p>
-      <section class="ask" id="ask" aria-labelledby="ask-text" hidden>
-        <p id="ask-text">Show the weather where you are?</p>
-        <div class="ask__actions">
-          <button class="text-btn text-btn--strong" id="ask-yes" type="button">
-            Use my location
-          </button>
-          <button class="text-btn" id="ask-city" type="button">Choose a city</button>
-          <button class="text-btn" id="ask-no" type="button">No thanks</button>
-        </div>
-      </section>
-
       <div class="controls" id="controls">
         <div class="panel tray" id="tray" role="dialog" aria-label="Scenes" hidden>
+          <label class="outside">
+            <span class="outside__text">
+              <span class="outside__name">Outside now</span>
+              <span class="outside__sub" id="outside-sub"></span>
+            </span>
+            <input class="switch" id="outside" type="checkbox" role="switch" />
+          </label>
           <ul class="tray__list" id="tray-list"></ul>
+          <div class="blend" id="blend"></div>
         </div>
 
         <div class="scrim" aria-hidden="true"></div>
@@ -107,6 +97,14 @@
             aria-label="Scenes"
             aria-expanded="false"
             aria-controls="tray"
+          ></button>
+          <button
+            class="btn btn--sleep"
+            id="btn-sleep"
+            type="button"
+            aria-haspopup="dialog"
+            aria-controls="tray"
+            hidden
           ></button>
           <div class="sound" id="sound">
             <button

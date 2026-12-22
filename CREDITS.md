@@ -30,15 +30,22 @@ re-encodings of the originals listed here (see the media license note below). Th
 - **Video:** [Cloudy Sky at Sunset](https://www.pexels.com/video/cloudy-sky-at-sunset-10221670/) by [Tom Fisk](https://www.pexels.com/@tomfisk/), Pexels, [Pexels License](https://www.pexels.com/license/). Trimmed to a seamless loop, lightly graded, re-encoded.
 - **Sound:** [Wind Over Holehead Hill](https://freesound.org/people/Sandy-Ogilvie/sounds/847257/) by [Sandy-Ogilvie](https://freesound.org/people/Sandy-Ogilvie/), Freesound, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Trimmed to a seamless loop, loudness-normalized.
 
+## Snowfall
+
+- **Video:** [Snow and woodland Stream](https://archive.org/details/SnowAndStream) by an unnamed contributor, Internet Archive, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Graded from afternoon to dusk, combined with the falling snow below, trimmed to a seamless loop, re-encoded.
+- **Falling snow:** [Snow Falling (Free to Use HD Special Effect)](https://archive.org/details/SnowFalling_201402) by [Jeffrey Beach, Beachfront Productions](http://beachfrontprod.blogspot.com), Internet Archive, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Real snow filmed at night, layered over the stream in two depths.
+- **Sound:** [Drone in D](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200044) by [Kevin MacLeod](https://incompetech.com/), incompetech.com, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Trimmed to a seamless loop, loudness-normalized.
+
 ## Media license note
 
 The MIT License covers the source code only. The video clips, poster images and sound files in
 `public/media/` are **not** MIT-licensed and are **not** offered for reuse from this repository.
-The videos are third-party footage used under the [Pexels License](https://www.pexels.com/license/),
+Each one keeps the license of its original, linked above: the videos come under the
+[Pexels License](https://www.pexels.com/license/), except in Snowfall (CC0 and CC BY 3.0), and are
 trimmed, looped, graded and re-encoded for use as backgrounds inside Hearth. Get the originals from
-the source pages above. Please do not redistribute these files on their own, as wallpapers, or on
-stock or wallpaper platforms; all rights remain with their creators. The sounds are CC0 (public
-domain) recordings from Freesound, credited here anyway.
+the source pages above. Please do not redistribute the Pexels footage on its own, as wallpapers, or on
+stock or wallpaper platforms; all rights remain with its creators. The sounds are CC0 (public domain)
+recordings from Freesound, credited here anyway, except the Snowfall music, which is CC BY 4.0.
 
 ## Typefaces
 

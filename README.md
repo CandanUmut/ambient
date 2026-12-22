@@ -8,37 +8,47 @@ once, and leave it running.
 
 ![Hearth – fireplace scene on a laptop](docs/screenshots/fireplace-laptop-1440.jpg)
 
-- **Scenes:** Fireside · Rain on glass · Ocean at dusk · Forest stream · Open sky. Seamless video loops with matching
-  ambient sound that loops gaplessly.
-- **Simple by default, yours if you want:** show the clock, the date and the weather, or any mix,
-  down to the picture alone. Choose from four typefaces (Modern, Serif, Geometric, Mono), six colours or
-  your own, three weights and three sizes, 12h/24h, seconds, and a slowly breathing colon.
-- **Weather:** the current temperature and conditions in a corner, from Open-Meteo. It asks for
-  your location once, or you can pick a city instead.
-- **Sound to taste:** blend a second sound under the scene's own (rain on the fire, wind over
-  the sea), with its own level.
+- **Scenes:** Fireside · Rain on glass · Ocean at dusk · Forest stream · Open sky · Snowfall.
+  Seamless video loops with matching ambient sound that loops gaplessly (Snowfall, nearly silent in
+  life, has quiet piano instead).
+- **Outside now:** let the real sky choose the place. Rain outside is rain on the glass, snow is
+  snowfall, sunset is the open sky, and at night the fire is lit. It uses the current weather and the
+  sun's own times where you are (or just the hour, if you'd rather not say where that is).
+- **Make the moment yours, in one place:** open the picker, choose a scene, add a second sound
+  under it (rain on the fire, waves under the snow) at its own level, and set when it all fades out.
+- **A sleep timer that burns down:** a small flame in the bar shows how long is left. In the last ten
+  minutes the light and the sound sink slowly, then go out. The place then closes back into its arch, and any tap opens it again.
+- **A clock that speaks:** "Tuesday evening, December 22. Light snow, −2°." Show the clock, the
+  date and the weather, or any mix, down to the picture alone. Four typefaces, six colours or your own, three
+  weights and sizes, 12h/24h, seconds, and a slowly breathing colon.
 - **Follows the day:** the text warms in the evening and cools at dawn, and the picture dims late at
-  night. A sleep timer fades sound and light, and a still-picture option suits those who prefer
-  less motion.
+  night. A still-picture option suits those who prefer less motion.
+- **Share a moment:** the address holds it (unless Outside now is choosing). `…/ambient/#fireplace+rain` opens the fire with
+  rain; copy the address to send what you are hearing.
 - **Gentle on screens:** burn-in protection moves the text a few pixels every 5 minutes, and a
   soft shade keeps it readable on bright scenes.
 - **Made to run for hours:** hardware-decoded H.264, no per-frame JavaScript, no WebGL, and the
-  screen is kept awake (Wake Lock). It pauses when hidden and resumes smoothly.
+  screen is kept awake (Wake Lock). The video pauses when hidden and resumes smoothly.
 - **Works offline** after the first visit. Each scene you play is cached.
-- **Private:** no accounts, ads, tracking or analytics.
+- **Private:** no accounts, ads, tracking or analytics. A location, if you give one, is rounded to
+  about a kilometre and only sent to Open-Meteo for the weather.
 
 ## Using it
 
-| Action                  | How                                                                                              |
-| ----------------------- | ------------------------------------------------------------------------------------------------ |
-| Start                   | Tap anywhere: it goes full screen, keeps the screen awake, and fades the sound in if sound is on |
-| Show the controls       | Tap, move the mouse or press a key. They fade away after 4 s                                     |
-| Change scene            | Scenes button, swipe left/right on a tablet, or keys **1–9** on a laptop                         |
-| Sound on/off and volume | Speaker button and its slider, or **S**                                                          |
-| Full screen             | Corner button, or **F**                                                                          |
-| Settings                | Sliders button: what's on screen, position, dim, then Appearance, Weather, Playback and About    |
-| Picture only            | Turn off Clock, Date and Weather in Settings, or press **H** on a laptop                         |
-| Close a panel           | Tap outside it, or **Esc**                                                                       |
+| Action                   | How                                                                                                  |
+| ------------------------ | ---------------------------------------------------------------------------------------------------- |
+| Start                    | Tap anywhere: it goes full screen, keeps the screen awake, and fades the sound in if sound is on     |
+| Show the controls        | Tap, move the mouse or press a key. They fade away after 4 s, or tap the picture again               |
+| Change scene             | Scenes button, swipe left/right on a touch screen, or **← →** and **1–9** on a laptop                |
+| Add a sound, sleep timer | Under the scenes, behind the Scenes button                                                           |
+| Sound on/off and volume  | Speaker button and its slider, or **S**                                                              |
+| Full screen              | Corner button, or **F**. Leave it once and Hearth stops asking for it                                |
+| Settings                 | Sliders button: what's on screen, position, dim, then Appearance, Weather, Picture and About         |
+| Picture only             | Turn off Clock, Date and Weather in Settings, press **H** on a laptop, or press and hold the picture |
+| Close a panel            | Tap outside it, pull the sheet down, or **Esc**                                                      |
+
+On a laptop the sound carries on when you switch to another tab or window; the speaker icon on the
+browser tab mutes it. On tablets and phones Hearth pauses when you leave it.
 
 Sound is off on the very first visit; after that, Hearth remembers your choice, your volume,
 the last scene and all settings.
@@ -76,10 +86,12 @@ GitHub Pages (`.github/workflows/ci.yml`). Pull requests run the same checks.
 ## Adding a scene
 
 1. Put the raw video and sound in `assets-raw/<scene-id>/` (git-ignored). Use footage that is
-   ≥ 1080p and shot on a tripod, and sound that is ≥ 1 minute with no voices or music. Both need a
+   ≥ 1080p and shot on a tripod, and sound that is ≥ 1 minute with no voices or music (Snowfall's quiet
+   piano is the one exception). Both need a
    license that allows free use and redistribution, such as CC0, CC BY, or the Pexels or Mixkit licenses.
 2. Create `scripts/recipes/<scene-id>.env`, copying an existing one. Set the source files, the
-   start offsets and the loop and crossfade lengths, plus an optional grade or crop.
+   start offsets and the loop and crossfade lengths, plus an optional grade or crop, or a second
+   clip filmed against black to layer over the picture (`VIDEO_LAYER_SRC`, see `snow.env`).
 3. Run `bash scripts/process-media.sh <scene-id>`. It writes `public/media/<scene-id>/` with the
    1080p and 720p videos, the poster, and AAC and Opus audio, and prints the loop values.
 4. Run `python -I scripts/media_qa.py <scene-id>`. It checks the loop seams, loudness and size budgets.

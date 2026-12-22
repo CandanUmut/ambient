@@ -7,8 +7,10 @@ export interface TimeParts {
   period: string;
   /** Long date, e.g. "Sunday, December 20" (also what screen readers hear). */
   date: string;
-  /** The date as shown: the comma after the weekday becomes a centred dot. */
+  /** The date as shown, naming the part of the day: "Tuesday evening, December 22". */
   dateShown: string;
+  /** True when dateShown says what AM or PM would. */
+  namesPart: boolean;
   /** Machine-readable value for <time datetime>. */
   iso: string;
 }
@@ -26,6 +28,13 @@ function fmt(locale: string | undefined, opts: Intl.DateTimeFormatOptions): Intl
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
+/** A weekday with its part of the day: "Tuesday evening"; after midnight, "Early Wednesday". */
+export function dayPart(weekday: string, hour: number): string {
+  if (hour < 5) return `Early ${weekday}`;
+  const part = hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : hour < 21 ? 'evening' : 'night';
+  return `${weekday} ${part}`;
+}
+
 export function formatTime(d: Date, hour12: boolean, locale?: string): TimeParts {
   const parts = fmt(locale, {
     hour: hour12 ? 'numeric' : '2-digit',
@@ -38,18 +47,30 @@ export function formatTime(d: Date, hour12: boolean, locale?: string): TimeParts
   const period = hour12 ? (parts.find((p) => p.type === 'dayPeriod')?.value ?? '') : '';
   const dateFmt = fmt(locale, { weekday: 'long', month: 'long', day: 'numeric' });
   const date = dateFmt.format(d);
-  const dp = dateFmt.formatToParts(d);
-  const dateShown = dp
-    .map((p, i) =>
-      p.type === 'literal' && dp[i - 1]?.type === 'weekday' && p.value.includes(',')
-        ? ' · '
-        : p.value,
-    )
-    .join('');
+  // The phrase is English; every other language keeps its own long date.
+  const namesPart = dateFmt.resolvedOptions().locale.startsWith('en');
+  const dateShown = namesPart
+    ? dateFmt
+        .formatToParts(d)
+        .map((p, i, all) => {
+          if (p.type === 'weekday') return dayPart(p.value, d.getHours());
+          // "Tuesday 22 December" (British) needs the comma that "Tuesday, December 22" has.
+          return p.type === 'literal' && all[i - 1]?.type === 'weekday' ? ', ' : p.value;
+        })
+        .join('')
+    : date;
   const iso = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(
     d.getHours(),
   )}:${pad(d.getMinutes())}`;
-  return { hm: `${hour}:${minute}`, ss: pad(d.getSeconds()), period, date, dateShown, iso };
+  return {
+    hm: `${hour}:${minute}`,
+    ss: pad(d.getSeconds()),
+    period,
+    date,
+    dateShown,
+    namesPart,
+    iso,
+  };
 }
 
 /** Milliseconds until the next whole unit (minute or second) of wall-clock time. */

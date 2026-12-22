@@ -1,3 +1,4 @@
+import { DEFAULTS } from '../store';
 import type { Scene, Settings, TypeFace } from '../types';
 import { defaultUnit, type Place, searchPlaces } from '../weather/weather';
 import { h, paintRange } from './dom';
@@ -21,16 +22,12 @@ export interface SettingsViewOptions {
   onPreview: (on: boolean) => void;
   /** The night floor for Dim, when following the time of day puts it in effect (else null). */
   nightFloor: () => number | null;
-  /** The scene on screen (settings.scene may still be empty on a first visit). */
-  sceneId: () => string;
   /** Brings the text back from picture only (what was showing before). */
   onShowText: () => void;
-  /** Sleep timer (this session only): minutes, or 0 to cancel. Returns the end time or null. */
-  sleep: { set: (minutes: number) => void; endsAt: () => number | null };
 }
 
 type Option<V extends string> = { value: V; label: string };
-type ViewId = 'main' | 'appearance' | 'weather' | 'playback' | 'about';
+type ViewId = 'main' | 'appearance' | 'weather' | 'picture' | 'about';
 
 export const COLOR_PRESETS: { id: string; name: string; hex: string }[] = [
   { id: 'scene', name: 'Scene', hex: 'scene' },
@@ -43,8 +40,8 @@ export const COLOR_PRESETS: { id: string; name: string; hex: string }[] = [
 ];
 
 const FACES: { value: TypeFace; label: string }[] = [
-  { value: 'modern', label: 'Modern' },
   { value: 'serif', label: 'Serif' },
+  { value: 'modern', label: 'Modern' },
   { value: 'geometric', label: 'Geometric' },
   { value: 'mono', label: 'Mono' },
 ];
@@ -59,7 +56,7 @@ let uid = 0;
 
 /**
  * The settings sheet: a short main view that fits one screen, and sub-views one tap away
- * (Appearance, Weather, Playback, About). Everything stays in sync with the settings object.
+ * (Appearance, Weather, Picture, About). Everything stays in sync with the settings object.
  */
 export class SettingsView {
   private readonly sync: ((s: Settings) => void)[] = [];
@@ -74,7 +71,7 @@ export class SettingsView {
     this.views.set('main', this.buildMain());
     this.views.set('appearance', this.buildAppearance());
     this.views.set('weather', this.buildWeather());
-    this.views.set('playback', this.buildPlayback());
+    this.views.set('picture', this.buildPicture());
     this.views.set('about', this.buildAbout());
     for (const [id, v] of this.views) {
       v.hidden = id !== 'main';
@@ -90,6 +87,13 @@ export class SettingsView {
   /** Opens a sub-view directly (e.g. Weather, when it is turned on without a place). */
   open(id: ViewId): void {
     this.show(id);
+  }
+
+  /** One level up; false when already at the top (so Esc can close the sheet). */
+  back(): boolean {
+    if (this.current === 'main') return false;
+    this.show('main');
+    return true;
   }
 
   /** Back to the main view (called whenever the sheet closes). */
@@ -349,11 +353,9 @@ export class SettingsView {
           const unit = (s.tempUnit === 'auto' ? defaultUnit() : s.tempUnit).toUpperCase();
           return p ? `${p.name?.split(',')[0] ?? 'Your location'} · °${unit}` : 'Not set';
         }),
-        this.link('playback', 'Playback', (s) => {
-          const end = o.sleep.endsAt();
-          if (end) return `Sleep in ${Math.max(1, Math.ceil((end - Date.now()) / 60_000))} min`;
-          return s.quality === 'auto' ? 'Auto quality' : `${s.quality}p`;
-        }),
+        this.link('picture', 'Picture', (s) =>
+          s.still ? 'Still' : s.quality === 'auto' ? 'Auto quality' : `${s.quality}p`,
+        ),
         this.link('about', 'About Hearth'),
       ),
       shortcuts,
@@ -367,7 +369,7 @@ export class SettingsView {
       { class: 'text-btn', type: 'button', 'aria-label': 'Change: Follow the time of day' },
       'Change',
     );
-    btn.addEventListener('click', () => this.show('playback'));
+    btn.addEventListener('click', () => this.show('picture'));
     const text = h('span', {});
     const note = h('div', { class: 'note note--action', hidden: true }, text, btn);
     this.sync.push((s) => {
@@ -514,11 +516,11 @@ export class SettingsView {
     const resetBtn = h('button', { class: 'text-btn', type: 'button' }, 'Reset appearance');
     resetBtn.addEventListener('click', () =>
       o.onChange({
-        typeface: 'modern',
-        textColor: 'scene',
-        weight: 'thin',
-        clockSize: 'm',
-        breathe: true,
+        typeface: DEFAULTS.typeface,
+        textColor: DEFAULTS.textColor,
+        weight: DEFAULTS.weight,
+        clockSize: DEFAULTS.clockSize,
+        breathe: DEFAULTS.breathe,
       }),
     );
 
@@ -613,7 +615,7 @@ export class SettingsView {
       status.textContent = ok
         ? ''
         : 'Location isn’t available. Search for a city instead, or allow location for this site in the browser.';
-      if (ok) o.onChange({ weather: true, weatherAsked: true });
+      if (ok) o.onChange({ weather: true });
       renderPlace();
     });
     forgetBtn.addEventListener('click', () => {
@@ -641,7 +643,7 @@ export class SettingsView {
               const b = h('button', { class: 'result', type: 'button' }, p.name ?? '');
               b.addEventListener('click', () => {
                 o.weather.setPlace(p);
-                o.onChange({ weather: true, weatherAsked: true });
+                o.onChange({ weather: true });
                 search.value = '';
                 results.replaceChildren();
                 renderPlace();
@@ -687,14 +689,14 @@ export class SettingsView {
       h(
         'p',
         { class: 'note' },
-        'Your location stays on this device, rounded to about a kilometer. Weather from Open-Meteo, refreshed every 30 minutes.',
+        'Your location is rounded to about a kilometer, kept on this device, and sent only to Open-Meteo, where the weather comes from.',
       ),
     );
   }
 
-  // ---- playback ------------------------------------------------------------------------
+  // ---- picture ------------------------------------------------------------------------
 
-  private buildPlayback(): HTMLElement {
+  private buildPicture(): HTMLElement {
     const o = this.o;
     const keys = o.finePointer
       ? this.group(
@@ -710,73 +712,21 @@ export class SettingsView {
             ...(
               [
                 [`1–${Math.min(9, o.scenes.length)}`, 'Scenes'],
+                ['← →', 'Next or previous scene'],
                 ['S', 'Sound on / off'],
                 ['F', 'Full screen'],
                 ['H', 'Hide or show the text'],
-                ['Esc', 'Close'],
+                ['Esc', 'Back or close'],
               ] as const
             ).flatMap(([k, d]) => [h('dt', {}, h('kbd', {}, k)), h('dd', {}, d)]),
           ),
         )
       : null;
-    // Sleep timer: session-only, so it never surprises you the next day.
-    const sleepName = `sleep-${++uid}`;
-    const sleepLabelId = `l-${uid}`;
-    const sleepLeft = h('p', { class: 'note', hidden: true });
-    const sleepInputs: HTMLInputElement[] = [];
-    const sleepSeg = h(
-      'div',
-      { class: 'seg', role: 'radiogroup', 'aria-labelledby': sleepLabelId },
-      ...[0, 15, 30, 60, 90].map((m) => {
-        const input = h('input', {
-          type: 'radio',
-          name: sleepName,
-          value: String(m),
-          class: 'seg__input',
-        });
-        input.addEventListener('change', () => {
-          if (!input.checked) return;
-          o.sleep.set(m);
-          renderSleep();
-        });
-        sleepInputs.push(input);
-        return h('label', { class: 'seg__opt' }, input, h('span', {}, m ? `${m}` : 'Off'));
-      }),
-    );
-    let sleepTick = 0;
-    const renderSleep = () => {
-      window.clearInterval(sleepTick);
-      const end = o.sleep.endsAt();
-      for (const i of sleepInputs) if (!end && i.value === '0') i.checked = true;
-      if (!end) {
-        sleepLeft.hidden = true;
-        for (const i of sleepInputs) i.checked = i.value === '0';
-        return;
-      }
-      const tick = () => {
-        const mins = Math.max(0, Math.ceil((end - Date.now()) / 60_000));
-        sleepLeft.textContent = `Sound fades and the screen dims in ${mins} min.`;
-        if (Date.now() >= end) renderSleep();
-      };
-      tick();
-      sleepLeft.hidden = false;
-      sleepTick = window.setInterval(tick, 15_000);
-    };
-    this.sync.push(() => renderSleep());
-
     return this.view(
-      'playback',
-      'Playback',
-      this.buildBlend(),
+      'picture',
+      'Picture',
       this.group(
         null,
-        h(
-          'div',
-          { class: 'row' },
-          h('span', { class: 'row__label', id: sleepLabelId }, 'Sleep after (min)'),
-          sleepSeg,
-        ),
-        sleepLeft,
         this.segmented(
           'Video quality',
           [
@@ -787,11 +737,7 @@ export class SettingsView {
           (s) => s.quality,
           (v) => ({ quality: v as Settings['quality'] }),
         ),
-        h(
-          'p',
-          { class: 'note' },
-          'Auto picks 1080p on large screens and 720p on smaller ones or with Data Saver on.',
-        ),
+        h('p', { class: 'note' }, 'Auto uses 720p on small screens and with Data Saver on.'),
         this.toggle(
           'Follow the time of day',
           (s) => s.nightDim,
@@ -800,18 +746,14 @@ export class SettingsView {
         h(
           'p',
           { class: 'note' },
-          'The text warms in the evening and cools at dawn, and from 10 PM to 7 AM the picture dims to at least 50 %, like the light in a room.',
+          'Warmer text in the evening, and a dimmer picture from 10 PM to 7 AM.',
         ),
         this.toggle(
           'Still picture',
           (s) => s.still,
           (on) => ({ still: on }),
         ),
-        h(
-          'p',
-          { class: 'note' },
-          'Holds the picture on one frame, for less motion. The sound keeps playing.',
-        ),
+        h('p', { class: 'note' }, 'Holds one frame, for less motion. The sound keeps playing.'),
         this.toggle(
           'Always show controls',
           (s) => s.keepControls,
@@ -826,74 +768,6 @@ export class SettingsView {
             ),
       ),
       keys,
-    );
-  }
-
-  /** Sound blend: any other scene's sound under the current one (rain under the fire…). */
-  private buildBlend(): HTMLElement {
-    const o = this.o;
-    const name = `blend-${++uid}`;
-    const inputs: HTMLInputElement[] = [];
-    const chip = (value: string, label: string) => {
-      const input = h('input', { type: 'radio', name, value });
-      input.addEventListener('change', () => input.checked && o.onChange({ blend: value }));
-      inputs.push(input);
-      return h(
-        'label',
-        { class: 'chip' },
-        input,
-        h('span', {}, h('span', { class: 'chip__check', html: icons.check }), label),
-      );
-    };
-    const out = h('output', { class: 'row__value', 'aria-hidden': 'true' });
-    const level = h('input', {
-      type: 'range',
-      class: 'range',
-      min: 10,
-      max: 100,
-      step: 5,
-      'aria-label': 'Blend level',
-    });
-    level.addEventListener('input', () => {
-      out.textContent = `${level.value}%`;
-      o.onChange({ blendLevel: Number(level.value) / 100 });
-    });
-    const levelRow = this.row('Level', h('div', { class: 'row__range' }, level, out));
-    this.sync.push((s) => {
-      // The scene's own sound is already playing, so it isn't offered as a blend.
-      const current = o.sceneId();
-      // A saved blend for a scene that no longer exists counts as none. When the saved blend is
-      // the scene on screen it stays saved (it comes back on other scenes), its chip is hidden,
-      // and "None" is left unchecked so choosing it really clears the blend.
-      const saved = o.scenes.some((sc) => sc.id === s.blend) ? s.blend : '';
-      const active = saved !== current ? saved : '';
-      for (const i of inputs) {
-        i.checked = i.value === saved;
-        const own = i.value !== '' && i.value === current;
-        i.disabled = own;
-        i.closest('.chip')?.toggleAttribute('hidden', own);
-      }
-      levelRow.hidden = !active;
-      const pct = Math.round(s.blendLevel * 100);
-      level.value = String(pct);
-      level.setAttribute('aria-valuetext', `${pct} percent`);
-      out.textContent = `${pct}%`;
-      paintRange(level);
-    });
-    return this.group(
-      'Blend in a sound',
-      h(
-        'div',
-        { class: 'chips', role: 'radiogroup', 'aria-label': 'Blend in a sound' },
-        chip('', 'None'),
-        ...o.scenes.map((sc) => chip(sc.id, sc.sound)),
-      ),
-      levelRow,
-      h(
-        'p',
-        { class: 'note' },
-        'Plays quietly under the scene’s own sound, like rain on the fire.',
-      ),
     );
   }
 

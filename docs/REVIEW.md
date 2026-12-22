@@ -171,3 +171,46 @@ All of L2–L9 from [review-design-2.md](review-design-2.md) are done:
 | sky    | 5.0 | 0.12       | 6.8        | 0.022     | 1.76 → 2.01       | D3D11 (HW) |
 
 These match the first three scenes. Raw data: `docs/perf/perf-forest.json`, `docs/perf/perf-sky.json`.
+
+## New scene: Snowfall
+
+- **Picture:** a composite of two real clips. "Snow and stream" (archive.org, CC0) is locked off, and is graded from afternoon to dusk. Falling snow filmed against black (Jeffrey Beach / Beachfront, CC BY 3.0) is screened over it at three depths: near, mirrored in the middle, and small and far.
+- **Sound:** the one scene with music ("Drone in D", Kevin MacLeod, CC BY 4.0), because falling snow is nearly silent. The caption and the "Music" chip say so.
+- **Pipeline fix:** ffmpeg 6's `acrossfade` returned nothing when both inputs were exactly as long as the overlap, which shortened the loop without an error. `process-media.sh` now uses `afade` and `amix`.
+- **Media QA:** seam 1.2×/0.78× of normal motion, −24.0 LUFS, 0.00 LU across formats.
+
+## The arch: a second look at the whole experience
+
+Two critics judged the site before the work (design 7/10), and two more after it (design 8.2/10, plus a code review). The idea that came out of the first round: the mark's arch is how you see and enter every place, one quiet line says the time and the sky, the picker is where a moment is composed, and the sleep timer burns down.
+
+### Design critic, after the first pass (8.2/10 before these fixes)
+
+| Finding                                             | Fix                                                                                                                       |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| The arch became a rounded rectangle after 0.3 s     | It ends as a larger arch whose curve has passed outside the corners. Checked by an e2e test                               |
+| Clock flashes, overlaps the title, snaps in         | The picker hides the clock itself, the title leaves before the clock returns, and the clock arrives once the arch is open |
+| The bar upstages the opening, then hides at once    | It waits for the opening, then stays 8 s the first time                                                                   |
+| Adding a sound while muted was silent               | Asking for a sound turns the sound on                                                                                     |
+| The picker grew when a sound was added              | The level sits in the label's row; the timer stays in view on every size                                                  |
+| The timer's flame read as a water drop              | Always the colour of fire, and it shrinks evenly                                                                          |
+| The clock stayed bright while the picture sank      | The text sinks with it, down to the ember                                                                                 |
+| Confirmation hidden behind the picker               | Messages move above it                                                                                                    |
+| "Real sound" wasn't true of Snowfall                | Honest wording: "gentle sound", "Dusk and quiet music", "Music"                                                           |
+| Text over the bright sky, top-left and centre       | Deeper, wider shade in those two positions                                                                                |
+| _Suggested:_ name the place in the bar              | Done from 560 px up; phones have no room beside the volume                                                                |
+| _Suggested:_ close the arch at the end of the night | Done: a minute after the light is out, unseen; waking opens it                                                            |
+
+Not taken: limiting automatic full screen to touch devices. It is how Hearth has always started, and it now remembers when someone leaves it.
+
+### Code reviewer
+
+Twelve findings, all fixed. The serious ones:
+
+- **Firefox never went silent at the end of the sleep timer,** and quick scene changes left old sounds playing: a running value curve can't be interrupted there. Fades are now short straight lines from the level being heard. Measured in Firefox and Chrome: both reach silence, with no stray voices.
+- **An app update could reload the page behind another tab,** stopping the sound and losing the timer. It now waits.
+
+The rest (links against Outside now, a late location refusal, the click that wakes the room, background tabs, focus) are covered by `tests/e2e/edges.spec.ts`.
+
+### Checks
+
+Unit tests 40/40, browser tests 43/43, Lighthouse 100 in all four categories (desktop preset). JS 27.2 KB and CSS 9.4 KB gzipped. Not tested on real devices or in Safari.

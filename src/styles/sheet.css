@@ -93,7 +93,7 @@
    header never jumps. */
 @media (min-width: 721px) and (min-height: 560px) {
   .app[data-input='fine'] .sheet {
-    height: min(660px, calc(100vh - var(--bar-height) - var(--bar-bottom) - 40px));
+    height: min(704px, calc(100vh - var(--bar-height) - var(--bar-bottom) - 40px));
   }
   .app[data-input='fine'] .sheet > .view {
     height: 100%;
@@ -109,6 +109,9 @@
   }
 }
 
+.app[data-input='touch'] .sheet__head {
+  touch-action: none; /* dragged to close (ui/sheet-drag.ts) */
+}
 .sheet__head {
   position: relative;
   display: flex;
@@ -439,9 +442,9 @@
 
 /* ---- colour swatches ---------------------------------------------------------------------- */
 .swatches {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
+  display: grid;
+  grid-template-columns: repeat(8, auto);
+  justify-content: space-between;
   padding-block: var(--s2);
 }
 .swatch {
@@ -858,8 +861,8 @@
   height: 44px;
 }
 .app[data-input='touch'] .swatch {
-  width: 40px;
-  height: 40px;
+  width: min(40px, 10vw);
+  height: min(40px, 10vw);
 }
 
 /* Text buttons line up with the column (their padding is for the hit area, not the eye). */

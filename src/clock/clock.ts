@@ -77,7 +77,7 @@ export class Clock {
 
   private render(): void {
     const t = formatTime(this.now(), this.opts.hour12);
-    const key = `${t.hm}|${this.opts.seconds ? t.ss : ''}|${t.period}|${t.date}|${this.opts.date}`;
+    const key = `${t.hm}|${this.opts.seconds ? t.ss : ''}|${t.period}|${t.dateShown}|${this.opts.date}`;
     if (key === this.last) return;
     this.last = key;
     // Split "9:41" so the separator can breathe on its own (CSS, compositor-only), and wrap
@@ -87,8 +87,13 @@ export class Clock {
     this.ss.textContent = this.opts.seconds ? t.ss : '';
     this.ss.hidden = !this.opts.seconds;
     this.period.textContent = t.period;
-    this.period.hidden = !t.period;
-    this.date.textContent = t.dateShown;
+    // "Tuesday evening" already says which half of the day it is.
+    this.period.hidden = !t.period || (this.opts.date && t.namesPart);
+    if (this.date.textContent !== t.dateShown) {
+      // A new part of the day arrives as quietly as a new minute.
+      this.date.classList.toggle('is-new', !!this.date.textContent);
+      this.date.textContent = t.dateShown;
+    }
     this.date.hidden = !this.opts.date;
     this.time.dateTime = t.iso;
     this.root.setAttribute(

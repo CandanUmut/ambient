@@ -17,15 +17,14 @@
   touch-action: none;
 }
 .panel,
-.ask,
 .welcome {
   touch-action: manipulation;
 }
 .sheet__body {
   touch-action: pan-y;
 }
-.tray__list {
-  touch-action: pan-x;
+.tray {
+  touch-action: pan-y;
 }
 
 .app[data-input='fine'][data-controls='hidden'] {
@@ -56,6 +55,12 @@
 
 .layer.no-transition {
   transition: none;
+}
+
+/* The place you are leaving steps back while the next one opens in front of it. */
+.layer.is-leaving {
+  opacity: 0.45;
+  transition: opacity 1100ms var(--ease-inout);
 }
 
 .loop {
@@ -115,8 +120,7 @@
 }
 
 /* A soft shade in whichever corners hold text, scaled per scene (--text-shade). */
-.vignette::before,
-.vignette::after {
+.vignette::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -146,45 +150,24 @@
   background: radial-gradient(
     70% 55% at 0% 0%,
     var(--corner-dark),
-    var(--corner-mid) 45%,
+    var(--corner-mid) 62%,
     transparent 75%
   );
 }
 .app[data-clock-position='center'] .vignette::before {
   background: radial-gradient(
-    46% 36% at 50% 50%,
-    var(--corner-dark),
+    70% 42% at 50% 50%,
+    color-mix(in srgb, var(--corner-dark) 70%, transparent),
     var(--corner-mid) 50%,
     transparent 82%
   );
 }
 .app[data-show-clock='true'] .vignette::before,
-.app[data-show-date='true'] .vignette::before {
+.app[data-show-date='true'] .vignette::before,
+.app[data-show-weather='true'] .vignette::before,
+.app[data-titling] .vignette::before {
   opacity: 1;
 }
-/* The weather corner (right side, same edge as the clock): the same depth of shade as the
-   clock's, since its text is the smallest on screen. */
-.app .vignette::after {
-  background: radial-gradient(
-    48% 42% at 100% 100%,
-    var(--corner-dark),
-    var(--corner-mid) 45%,
-    transparent 78%
-  );
-}
-.app[data-clock-position='top-left'] .vignette::after,
-.app[data-clock-position='center'] .vignette::after {
-  background: radial-gradient(
-    48% 42% at 100% 0%,
-    var(--corner-dark),
-    var(--corner-mid) 45%,
-    transparent 78%
-  );
-}
-.app[data-show-weather='true'] .vignette::after {
-  opacity: 1;
-}
-
 .dim {
   position: absolute;
   inset: 0;
@@ -205,21 +188,24 @@
   transition: opacity 90s var(--ease-inout);
 }
 
-/* Lighting the room: on the first Begin and on waking from the sleep timer, the picture rises
-   from near-black like a lamp being lit, and the text arrives last. */
+/* The sleep timer's last ten minutes: the light sinks so slowly that nobody sees it move. */
+.app.is-burning .dim {
+  transition: opacity 30s linear;
+}
+
+/* Lighting the room: on waking from the sleep timer, the picture rises from near-black like a
+   lamp being lit, and the text arrives last (also after the first Begin). */
 .app.is-lit .dim {
   transition: opacity 2400ms var(--ease-inout);
 }
-.app.is-lit .clock-frame,
-.app.is-lit .weather {
+.app.is-lit .clock-frame {
   transition: opacity 1200ms var(--ease) 1400ms !important;
 }
 @media (prefers-reduced-motion: reduce) {
   .app.is-lit .dim {
     transition-duration: 600ms;
   }
-  .app.is-lit .clock-frame,
-  .app.is-lit .weather {
+  .app.is-lit .clock-frame {
     transition: opacity 600ms var(--ease) !important;
   }
 }
@@ -228,8 +214,7 @@
   opacity: 0.92;
   transition: none;
 }
-.app[data-lighting] .clock-frame,
-.app[data-lighting] .weather {
+.app[data-lighting] .clock-frame {
   opacity: 0 !important;
   transition: none !important;
 }
@@ -239,10 +224,13 @@
   opacity: 0.88;
   transition: opacity 60s var(--ease-inout);
 }
-.app[data-asleep] .clock,
-.app[data-asleep] .weather {
+/* What is left of the clock is an ember. */
+.app[data-asleep] .clock {
+  color: #e0975f;
   opacity: 0.35 !important;
-  transition: opacity 60s var(--ease-inout);
+  transition:
+    opacity 60s var(--ease-inout),
+    color 60s var(--ease-inout);
 }
 
 @media (prefers-reduced-motion: reduce) {

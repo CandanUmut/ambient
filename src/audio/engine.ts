@@ -10,51 +10,50 @@ interface Voice {
 
 const dbToGain = (db: number) => Math.pow(10, db / 20);
 
-/** Equal-power fade curves (sin/cos) so two uncorrelated loops never dip in the middle. */
-function curve(from: number, to: number, steps = 64): Float32Array {
-  const c = new Float32Array(steps);
-  for (let i = 0; i < steps; i++) {
-    const p = i / (steps - 1);
-    const w = to > from ? Math.sin((p * Math.PI) / 2) : Math.cos((p * Math.PI) / 2);
-    c[i] = to > from ? from + (to - from) * w : to + (from - to) * w;
-  }
-  return c;
+interface Ramp {
+  from: number;
+  to: number;
+  start: number;
+  seconds: number;
+}
+const RAMP_POINTS = 24;
+/** The fade each parameter was last given. Firefox doesn't report a parameter's value mid-fade. */
+const ramps = new WeakMap<AudioParam, Ramp>();
+
+/** Equal-power fades (sin/cos), so two uncorrelated loops never dip in the middle. */
+export function rampValue(r: Ramp, at: number): number {
+  const p = r.seconds > 0 ? Math.min(1, Math.max(0, (at - r.start) / r.seconds)) : 1;
+  return r.to > r.from
+    ? r.from + (r.to - r.from) * Math.sin((p * Math.PI) / 2)
+    : r.to + (r.from - r.to) * Math.cos((p * Math.PI) / 2);
 }
 
-type HoldableParam = AudioParam & { cancelAndHoldAtTime?: (t: number) => AudioParam };
-
 /**
- * Fades an AudioParam from wherever it is now. Never throws: engines differ in how they
- * cancel an automation that is already running, so any failure falls back to a plain set.
+ * Fades an AudioParam from wherever it is now. The curve is laid out as short straight lines
+ * rather than setValueCurveAtTime, because a running value curve can't be interrupted in
+ * Firefox: it throws, and the fade that should have replaced it never happens.
  */
-function rampTo(param: AudioParam, ctx: BaseAudioContext, target: number, seconds: number): void {
+export function rampTo(
+  param: AudioParam,
+  ctx: BaseAudioContext,
+  target: number,
+  seconds: number,
+): void {
   const t = ctx.currentTime;
-  try {
-    const p = param as HoldableParam;
-    if (p.cancelAndHoldAtTime) {
-      p.cancelAndHoldAtTime(t);
-    } else {
-      const cur = param.value;
-      param.cancelScheduledValues(t);
-      param.setValueAtTime(cur, t);
-    }
-    const cur = param.value;
-    if (seconds < 0.25) {
-      param.linearRampToValueAtTime(target, t + Math.max(seconds, 0.03));
-    } else {
-      try {
-        param.setValueCurveAtTime(curve(cur, target), t + 0.01, seconds);
-      } catch {
-        param.linearRampToValueAtTime(target, t + seconds);
-      }
-    }
-  } catch {
-    try {
-      param.cancelScheduledValues(0);
-    } catch {
-      /* ignore */
-    }
-    param.value = target;
+  const last = ramps.get(param);
+  const r: Ramp = {
+    from: last ? rampValue(last, t) : param.value,
+    to: target,
+    start: t,
+    seconds: Math.max(seconds, 0.03),
+  };
+  ramps.set(param, r);
+  param.cancelScheduledValues(t);
+  param.setValueAtTime(r.from, t);
+  const points = seconds < 0.25 ? 1 : RAMP_POINTS;
+  for (let i = 1; i <= points; i++) {
+    const at = t + (r.seconds * i) / points;
+    param.linearRampToValueAtTime(i === points ? target : rampValue(r, at), at);
   }
 }
 
@@ -91,7 +90,11 @@ export class AudioEngine {
   private layerFailed = '';
   private generation = 0;
   private offTimer = 0;
+  /** A share of the volume (1 = all of it): the sleep timer burns the sound down with this. */
+  private duck = 1;
   private readonly opus = preferOpus();
+  /** Called when sound really starts coming out. */
+  onRunning: () => void = () => undefined;
 
   /** Creates/resumes the AudioContext. Must run inside a user gesture (autoplay policy). */
   unlock(): void {
@@ -103,6 +106,7 @@ export class AudioEngine {
       if (!Ctx) return;
       // "playback" lets the browser use larger buffers: fewer wake-ups, less battery.
       this.ctx = new Ctx({ latencyHint: 'playback' });
+      this.ctx.onstatechange = () => this.running && this.onRunning();
       const limiter = this.ctx.createDynamicsCompressor();
       limiter.threshold.value = -6;
       limiter.knee.value = 0;
@@ -114,6 +118,33 @@ export class AudioEngine {
       this.master.connect(limiter).connect(this.ctx.destination);
     }
     this.sync(2);
+  }
+
+  /** True while sound is really coming out (not just wished for). */
+  get running(): boolean {
+    return this.enabled && this.ctx?.state === 'running';
+  }
+
+  /**
+   * Starts without a gesture where the browser allows it (sites someone uses often). Resolves
+   * false when it insists on a click first; unlock() then finishes the job.
+   */
+  async tryAutostart(): Promise<boolean> {
+    this.unlock();
+    for (let i = 0; i < 8 && !this.running; i++) await new Promise((r) => setTimeout(r, 50));
+    return this.running;
+  }
+
+  /** The connection is back: fetch whatever failed to load. */
+  retry(): void {
+    this.layerFailed = '';
+    if (this.running) this.sync(1.2);
+  }
+
+  setDuck(share: number, seconds: number): void {
+    if (share === this.duck) return;
+    this.duck = share;
+    if (this.ctx?.state === 'running') this.applyMaster(seconds);
   }
 
   setVolume(v: number): void {
@@ -253,7 +284,8 @@ export class AudioEngine {
 
   private applyMaster(seconds: number): void {
     if (!this.ctx || !this.master) return;
-    const target = this.enabled && this.visible ? this.volume * this.volume : 0; // perceptual taper
+    const level = this.volume * this.duck;
+    const target = this.enabled && this.visible ? level * level : 0; // perceptual taper
     rampTo(this.master.gain, this.ctx, target, seconds);
   }
 
@@ -291,7 +323,12 @@ export class AudioEngine {
     try {
       buffer = await this.load(scene);
     } catch {
-      return; // silent failure: the scene still looks right; sound simply stays quiet
+      // Offline and never played: quiet is right, the last scene's sound under this one is not.
+      if (gen === this.generation && this.voice) {
+        this.fadeOut(this.voice, 1.5);
+        this.voice = null;
+      }
+      return;
     }
     if (gen !== this.generation || !this.ctx || !this.master || !this.enabled) return;
     if (this.voice?.sceneId === scene.id) return;
