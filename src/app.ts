@@ -218,8 +218,40 @@ export function startApp(): void {
     }, 400);
   };
 
+  // ---- sleep timer (this session only) ---------------------------------------------------
+  let sleepEnd: number | null = null;
+  let sleepTimer = 0;
+  let asleep = false;
+  const goToSleep = () => {
+    sleepEnd = null;
+    asleep = true;
+    app.dataset.asleep = '';
+    audio.setEnabled(false, 30); // the saved sound preference stays as it is
+    wakeLock.release(); // the device may now sleep on its normal timeout
+    settingsView.update(settings);
+  };
+  const wakeUp = () => {
+    if (!asleep) return;
+    asleep = false;
+    delete app.dataset.asleep;
+    audio.setEnabled(settings.sound, 2);
+    if (settings.sound) audio.unlock();
+    void wakeLock.acquire();
+  };
+  const setSleep = (minutes: number) => {
+    window.clearTimeout(sleepTimer);
+    sleepEnd = minutes > 0 ? Date.now() + minutes * 60_000 : null;
+    if (sleepEnd) sleepTimer = window.setTimeout(goToSleep, minutes * 60_000);
+    wakeUp();
+    settingsView.update(settings);
+    if (minutes) announce(`Sleep timer: ${minutes} minutes`);
+  };
+  window.addEventListener('pointerdown', wakeUp, { capture: true });
+  window.addEventListener('keydown', wakeUp, { capture: true });
+
   // ---- panels ------------------------------------------------------------------------
   const settingsView = new SettingsView(byId('settings'), {
+    sleep: { set: (m) => setSleep(m), endsAt: () => sleepEnd },
     scenes,
     wakeLockSupported: wakeLock.supported,
     finePointer: fine,
@@ -410,6 +442,29 @@ export function startApp(): void {
     },
     { capture: true },
   );
+
+  // Touch: swipe left/right on the picture for the next/previous scene.
+  let swipe: { x: number; y: number; t: number; id: number } | null = null;
+  document.addEventListener('pointerdown', (e) => {
+    const t = e.target as Element;
+    if (e.pointerType !== 'touch' || anyPanelOpen() || t.closest('.bar, .panel, .ask, .welcome')) {
+      swipe = null;
+      return;
+    }
+    swipe = { x: e.clientX, y: e.clientY, t: e.timeStamp, id: e.pointerId };
+  });
+  document.addEventListener('pointerup', (e) => {
+    if (!swipe || e.pointerId !== swipe.id) return;
+    const dx = e.clientX - swipe.x;
+    const dy = e.clientY - swipe.y;
+    const fast = e.timeStamp - swipe.t < 700;
+    swipe = null;
+    if (!fast || Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx) * 0.6) return;
+    const i = scenes.findIndex((s) => s.id === scene.id);
+    const next = scenes[(i + (dx < 0 ? 1 : -1) + scenes.length) % scenes.length]!;
+    setScene(next);
+  });
+  document.addEventListener('pointercancel', () => (swipe = null));
 
   // Close panels when tapping outside them.
   document.addEventListener('pointerdown', (e) => {

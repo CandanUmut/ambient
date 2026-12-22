@@ -40,6 +40,14 @@ export class ScreenWakeLock {
     return this.pending;
   }
 
+  /** Lets the screen sleep again (sleep timer). */
+  release(): void {
+    this.wanted = false;
+    const s = this.sentinel;
+    this.sentinel = null;
+    void s?.release().catch(() => undefined);
+  }
+
   /** Call on visibilitychange / fullscreenchange: the browser releases locks when hidden. */
   refresh(): void {
     if (this.wanted) void this.acquire();

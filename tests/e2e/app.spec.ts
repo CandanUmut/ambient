@@ -49,6 +49,48 @@ test.describe('Hearth', () => {
     expect(await currentScene(page)).toContain('/rain/');
   });
 
+  test('swiping on the picture changes scene (touch)', async ({ page }) => {
+    await seed(page, { visited: true, weather: false });
+    await page.goto('./');
+    const swipe = (from: number, to: number) =>
+      page.evaluate(
+        ([a, b]) => {
+          const target = document.querySelector('.clock-frame')!;
+          const ev = (type: string, x: number) =>
+            new PointerEvent(type, {
+              bubbles: true,
+              pointerId: 7,
+              pointerType: 'touch',
+              clientX: x,
+              clientY: 400,
+            });
+          target.dispatchEvent(ev('pointerdown', a!));
+          target.dispatchEvent(ev('pointerup', b!));
+        },
+        [from, to],
+      );
+    await swipe(900, 500); // left: next scene
+    expect(await currentScene(page)).toContain('/rain/');
+    await swipe(500, 900); // right: previous
+    expect(await currentScene(page)).toContain('/fireplace/');
+  });
+
+  test('sleep timer fades out and a tap wakes it', async ({ page }) => {
+    await page.clock.install({ time: new Date(2026, 11, 20, 22, 0, 0) });
+    await seed(page, { visited: true, weather: false });
+    await page.goto('./');
+    await page.locator('#btn-settings').click();
+    const sheet = page.locator('#settings');
+    await sheet.getByRole('button', { name: /^Playback/ }).click();
+    await sheet.getByRole('radio', { name: '15', exact: true }).check();
+    await expect(sheet.getByText(/dims in 15 min/)).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.clock.runFor(15 * 60_000 + 1000);
+    await expect(page.locator('#app')).toHaveAttribute('data-asleep', '');
+    await page.mouse.click(640, 300);
+    await expect(page.locator('#app')).not.toHaveAttribute('data-asleep', '');
+  });
+
   test('sound toggle starts Web Audio and remembers the choice', async ({ page }) => {
     await trackAudio(page);
     await seed(page, { visited: true });

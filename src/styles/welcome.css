@@ -64,7 +64,8 @@
   line-height: 1;
   letter-spacing: -0.005em;
   color: var(--ink);
-  opacity: 0;
+  /* 0.01, not 0: invisible, but still a painted candidate for Largest Contentful Paint. */
+  opacity: 0.01;
   animation: hearth-rise 1200ms var(--ease) 1900ms forwards;
 }
 
@@ -74,7 +75,7 @@
   font-size: clamp(0.875rem, 2vmin, 1rem);
   line-height: 1.5;
   color: var(--ink-2);
-  opacity: 0;
+  opacity: 0.01;
   animation: hearth-rise 1200ms var(--ease) 2300ms forwards;
 }
 
@@ -127,7 +128,7 @@
 }
 @keyframes hearth-rise {
   from {
-    opacity: 0;
+    opacity: 0.01;
     transform: translateY(6px);
   }
   to {

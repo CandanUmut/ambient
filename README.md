@@ -1,16 +1,22 @@
 # Hearth
 
-A calm, premium ambient "living wallpaper" for tablets and laptops: real filmed scenes, real
-recorded sound and a quiet, elegant clock. Open it, tap once, enjoy.
+A quiet window onto real places: a calm ambient "living wallpaper" for tablets and laptops,
+with filmed scenes, recorded sound, and a clock and the weather if you want them. Open it, tap
+once, and leave it running.
 
 **Live:** https://candanumut.github.io/ambient/
 
 ![Hearth – fireplace scene on a laptop](docs/screenshots/fireplace-laptop-1440.jpg)
 
-- **Scenes:** Fireplace · Rain on a window · Ocean at dusk. Seamless video loops with matching
+- **Scenes:** Fireside · Rain on glass · Ocean at dusk. Seamless video loops with matching
   ambient sound that loops gaplessly.
-- **Clock:** thin numerals, tabular figures, 12h/24h, optional seconds and date, three sizes,
-  three positions, and gentle burn-in protection that moves it a few pixels every 5 minutes.
+- **Simple by default, yours if you want:** show the clock, the date and the weather, or any mix,
+  down to the picture alone. Choose from four typefaces (Modern, Serif, Geometric, Mono), six colours or
+  your own, three weights and three sizes, 12h/24h, seconds, and a slowly breathing colon.
+- **Weather:** the current temperature and conditions in a corner, from Open-Meteo. It asks for
+  your location once, or you can pick a city instead.
+- **Gentle on screens:** burn-in protection moves the text a few pixels every 5 minutes, and a
+  soft shade keeps it readable on bright scenes.
 - **Made to run for hours:** hardware-decoded H.264, no per-frame JavaScript, no WebGL, and the
   screen is kept awake (Wake Lock). It pauses when hidden and resumes smoothly.
 - **Works offline** after the first visit. Each scene you play is cached.
@@ -25,7 +31,8 @@ recorded sound and a quiet, elegant clock. Open it, tap once, enjoy.
 | Change scene            | Scenes button, or keys **1–9** on a laptop                                                       |
 | Sound on/off and volume | Speaker button and its slider, or **S**                                                          |
 | Full screen             | Corner button, or **F**                                                                          |
-| Settings                | Sliders button: time format, seconds, date, clock size and position, dim, video quality, About   |
+| Settings                | Sliders button: what's on screen, position, dim, then Appearance, Weather, Playback and About    |
+| Picture only            | Turn off Clock, Date and Weather in Settings, or press **H** on a laptop                         |
 | Close a panel           | Tap outside it, or **Esc**                                                                       |
 
 Sound is off on the very first visit; after that, Hearth remembers your choice, your volume,
@@ -80,8 +87,9 @@ loop, so the player can switch between two copies without a visible or audible s
 ## Credits
 
 Every video and sound is listed with its author, source and license in [CREDITS.md](CREDITS.md)
-and in the app under **Settings → About & credits**. The clock typeface is
-[Inter](https://rsms.me/inter/) by Rasmus Andersson (SIL Open Font License 1.1).
+and in the app under **Settings → About Hearth**. Typefaces: Inter, Fraunces, Jost and Geist
+Mono (all SIL Open Font License 1.1). Weather data by [Open-Meteo.com](https://open-meteo.com/)
+(CC BY 4.0).
 
 Code: MIT. The media files are **not** covered by the MIT license; see the media license note in
 [CREDITS.md](CREDITS.md).

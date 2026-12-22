@@ -12,6 +12,22 @@
   );
 }
 
+/* The picture handles its own swipes (scene change); panels keep normal scrolling. */
+.app {
+  touch-action: none;
+}
+.panel,
+.ask,
+.welcome {
+  touch-action: manipulation;
+}
+.sheet__body {
+  touch-action: pan-y;
+}
+.tray__list {
+  touch-action: pan-x;
+}
+
 .app[data-input='fine'][data-controls='hidden'] {
   cursor: none;
 }
@@ -159,6 +175,17 @@
   background: #050403;
   opacity: var(--dim, 0);
   transition: opacity var(--t-slow) var(--ease);
+}
+
+/* Sleep timer ran out: a very slow fade almost to black (any tap brings it back). */
+.app[data-asleep] .dim {
+  opacity: 0.88;
+  transition: opacity 60s var(--ease-inout);
+}
+.app[data-asleep] .clock,
+.app[data-asleep] .weather {
+  opacity: 0.35 !important;
+  transition: opacity 60s var(--ease-inout);
 }
 
 @media (prefers-reduced-motion: reduce) {

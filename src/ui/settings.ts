@@ -19,6 +19,8 @@ export interface SettingsViewOptions {
   onClose: () => void;
   /** Appearance is open: the app lifts the clock into view while it is being styled. */
   onPreview: (on: boolean) => void;
+  /** Sleep timer (this session only): minutes, or 0 to cancel. Returns the end time or null. */
+  sleep: { set: (minutes: number) => void; endsAt: () => number | null };
 }
 
 type Option<V extends string> = { value: V; label: string };
@@ -325,9 +327,11 @@ export class SettingsView {
           const unit = (s.tempUnit === 'auto' ? defaultUnit() : s.tempUnit).toUpperCase();
           return p ? `${p.name?.split(',')[0] ?? 'Your location'} · °${unit}` : 'Not set';
         }),
-        this.link('playback', 'Playback', (s) =>
-          s.quality === 'auto' ? 'Auto quality' : `${s.quality}p`,
-        ),
+        this.link('playback', 'Playback', (s) => {
+          const end = o.sleep.endsAt();
+          if (end) return `Sleep in ${Math.max(1, Math.ceil((end - Date.now()) / 60_000))} min`;
+          return s.quality === 'auto' ? 'Auto quality' : `${s.quality}p`;
+        }),
         this.link('about', 'About Hearth'),
       ),
       shortcuts,
@@ -650,11 +654,63 @@ export class SettingsView {
           ),
         )
       : null;
+    // Sleep timer: session-only, so it never surprises you the next day.
+    const sleepName = `sleep-${++uid}`;
+    const sleepLabelId = `l-${uid}`;
+    const sleepLeft = h('p', { class: 'note', hidden: true });
+    const sleepInputs: HTMLInputElement[] = [];
+    const sleepSeg = h(
+      'div',
+      { class: 'seg', role: 'radiogroup', 'aria-labelledby': sleepLabelId },
+      ...[0, 15, 30, 60, 90].map((m) => {
+        const input = h('input', {
+          type: 'radio',
+          name: sleepName,
+          value: String(m),
+          class: 'seg__input',
+        });
+        input.addEventListener('change', () => {
+          if (!input.checked) return;
+          o.sleep.set(m);
+          renderSleep();
+        });
+        sleepInputs.push(input);
+        return h('label', { class: 'seg__opt' }, input, h('span', {}, m ? `${m}` : 'Off'));
+      }),
+    );
+    let sleepTick = 0;
+    const renderSleep = () => {
+      window.clearInterval(sleepTick);
+      const end = o.sleep.endsAt();
+      for (const i of sleepInputs) if (!end && i.value === '0') i.checked = true;
+      if (!end) {
+        sleepLeft.hidden = true;
+        for (const i of sleepInputs) i.checked = i.value === '0';
+        return;
+      }
+      const tick = () => {
+        const mins = Math.max(0, Math.ceil((end - Date.now()) / 60_000));
+        sleepLeft.textContent = `Sound fades and the screen dims in ${mins} min.`;
+        if (Date.now() >= end) renderSleep();
+      };
+      tick();
+      sleepLeft.hidden = false;
+      sleepTick = window.setInterval(tick, 15_000);
+    };
+    this.sync.push(() => renderSleep());
+
     return this.view(
       'playback',
       'Playback',
       this.group(
         null,
+        h(
+          'div',
+          { class: 'row' },
+          h('span', { class: 'row__label', id: sleepLabelId }, 'Sleep timer (min)'),
+          sleepSeg,
+        ),
+        sleepLeft,
         this.segmented(
           'Video quality',
           [
