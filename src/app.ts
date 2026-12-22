@@ -4,10 +4,12 @@ import {
   enterFullscreen,
   exitFullscreen,
   fullscreenSupported,
+  isAppleMobile,
   isFullscreen,
   onFullscreenChange,
+  runningAsApp,
 } from './platform/fullscreen';
-import { hasFinePointer } from './platform/input';
+import { hasFinePointer, prefersReducedMotion } from './platform/input';
 import { ScreenWakeLock } from './platform/wakelock';
 import { loadScenes } from './scenes';
 import { loadSettings, saveSettings } from './store';
@@ -20,8 +22,21 @@ import { SettingsView } from './ui/settings';
 import { SceneTray } from './ui/tray';
 import { currentScreen, pickQuality } from './video/quality';
 import { Stage } from './video/stage';
+import { defaultUnit, describe, formatTemp, type Reading, WeatherService } from './weather/weather';
 
 const CONTROLS_IDLE_MS = 4000;
+const ASK_WEATHER_AFTER_MS = 8000;
+
+/** Relative luminance of #rrggbb (0 = black, 1 = white). */
+function luminance(hex: string): number {
+  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const [r, g, b] = c.map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)) as [
+    number,
+    number,
+    number,
+  ];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
 
 export function startApp(): void {
   const scenes = loadScenes();
@@ -54,13 +69,31 @@ export function startApp(): void {
 
   // ---- applying settings to the page ---------------------------------------------
   const quality = () => pickQuality(settings.quality, currentScreen());
+  const themeMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+
   const applyLook = () => {
-    app.dataset.clockSize = settings.clockSize;
-    app.dataset.clockPosition = settings.clockPosition;
+    const d = app.dataset;
+    d.clockSize = settings.clockSize;
+    d.clockPosition = settings.clockPosition;
+    d.seconds = String(settings.seconds);
+    d.showClock = String(settings.showClock);
+    d.showDate = String(settings.date);
+    d.showWeather = String(settings.weather && !weatherEl.hidden);
+    d.face = settings.typeface;
+    d.weight = settings.weight;
+    d.breathe = String(settings.breathe && !prefersReducedMotion());
     app.style.setProperty('--dim', String(settings.dim));
-    app.dataset.seconds = String(settings.seconds);
+    const custom = settings.textColor !== 'scene';
+    if (custom) app.style.setProperty('--text-color', settings.textColor);
+    else app.style.removeProperty('--text-color');
+    // Dark text (Charcoal or a dark custom colour) flips shadows and shade to a light halo.
+    d.ink = custom && luminance(settings.textColor) < 0.3 ? 'dark' : 'light';
   };
-  const applyAccent = () => document.documentElement.style.setProperty('--accent', scene.accent);
+  const applyScene = () => {
+    document.documentElement.style.setProperty('--accent', scene.accent);
+    app.style.setProperty('--text-shade', String(scene.textShade));
+    themeMeta?.setAttribute('content', mixHex(scene.accent, '#0d0a08', 0.12));
+  };
 
   // ---- controls --------------------------------------------------------------------
   const btnScenes = byId<HTMLButtonElement>('btn-scenes');
@@ -70,11 +103,16 @@ export function startApp(): void {
   const volume = byId<HTMLInputElement>('volume');
   btnScenes.innerHTML = icons.scenes;
   btnSettings.innerHTML = icons.settings;
+  if (fine) {
+    btnScenes.title = `Scenes (1–${Math.min(9, scenes.length)})`;
+    btnSettings.title = 'Settings';
+  }
 
   const renderSound = () => {
     btnSound.innerHTML = settings.sound ? icons.soundOn : icons.soundOff;
     btnSound.setAttribute('aria-pressed', String(settings.sound));
     btnSound.setAttribute('aria-label', settings.sound ? 'Sound on' : 'Sound off');
+    if (fine) btnSound.title = settings.sound ? 'Sound on (S)' : 'Sound off (S)';
     byId('sound').classList.toggle('is-on', settings.sound);
     volume.value = String(Math.round(settings.volume * 100));
     volume.setAttribute('aria-valuetext', `${volume.value} percent`);
@@ -85,12 +123,99 @@ export function startApp(): void {
     const full = isFullscreen();
     btnFull.innerHTML = full ? icons.exitFullscreen : icons.enterFullscreen;
     btnFull.setAttribute('aria-label', full ? 'Exit full screen' : 'Full screen');
+    if (fine) btnFull.title = full ? 'Exit full screen (F)' : 'Full screen (F)';
   };
-  if (!fullscreenSupported()) btnFull.hidden = true;
+  // Installed to the home screen: already edge to edge, nothing to toggle.
+  if (runningAsApp() && !fullscreenSupported()) btnFull.hidden = true;
 
   const announce = (msg: string) => {
     status.textContent = '';
     window.setTimeout(() => (status.textContent = msg), 50);
+  };
+
+  const toastEl = byId('toast');
+  let toastTimer = 0;
+  const toast = (msg: string, ms = 6000) => {
+    window.clearTimeout(toastTimer);
+    toastEl.textContent = msg;
+    toastEl.hidden = false;
+    requestAnimationFrame(() => toastEl.classList.add('is-shown'));
+    toastTimer = window.setTimeout(() => {
+      toastEl.classList.remove('is-shown');
+      toastTimer = window.setTimeout(() => (toastEl.hidden = true), 400);
+    }, ms);
+  };
+
+  // ---- weather ------------------------------------------------------------------------
+  const weatherEl = byId('weather');
+  const weatherTemp = weatherEl.querySelector<HTMLElement>('.weather__temp')!;
+  const weatherCond = weatherEl.querySelector<HTMLElement>('.weather__cond')!;
+  let lastReading: Reading | null = null;
+  const renderWeather = (r: Reading | null = lastReading) => {
+    lastReading = r;
+    const show = !!r && settings.weather;
+    weatherEl.hidden = !show;
+    app.dataset.showWeather = String(show);
+    if (!r || !show) return;
+    const unit = settings.tempUnit === 'auto' ? defaultUnit() : settings.tempUnit;
+    const { label } = describe(r.code);
+    const temp = formatTemp(r.temp, unit);
+    weatherTemp.textContent = temp;
+    weatherCond.textContent = label;
+    weatherCond.hidden = !settings.weatherCondition || !label;
+    weatherEl.setAttribute('aria-label', label ? `${temp}, ${label}` : temp);
+  };
+  const weather = new WeatherService((r) => renderWeather(r));
+
+  // The one-time question, asked in place a while after the first tap, never on load.
+  const ask = byId('ask');
+  let askTimer = 0;
+  const closeAsk = () => {
+    ask.classList.remove('is-shown');
+    window.setTimeout(() => (ask.hidden = true), 500);
+  };
+  const maybeAskWeather = () => {
+    if (!settings.weather || settings.weatherAsked || weather.place) return;
+    window.clearTimeout(askTimer);
+    askTimer = window.setTimeout(() => {
+      if (!settings.weather || settings.weatherAsked || weather.place) return;
+      ask.hidden = false;
+      requestAnimationFrame(() => ask.classList.add('is-shown'));
+      // Not answered within a minute: leave it for next time.
+      askTimer = window.setTimeout(closeAsk, 60_000);
+    }, ASK_WEATHER_AFTER_MS);
+  };
+  byId('ask-yes').addEventListener('click', async () => {
+    window.clearTimeout(askTimer);
+    closeAsk();
+    update({ weatherAsked: true });
+    if (!(await weather.useMyLocation())) {
+      toast('Location isn’t available. You can choose a city in Settings › Weather.');
+    }
+    settingsView.update(settings);
+  });
+  byId('ask-no').addEventListener('click', () => {
+    window.clearTimeout(askTimer);
+    closeAsk();
+    update({ weatherAsked: true, weather: false });
+  });
+
+  // ---- scene title card -----------------------------------------------------------------
+  const titleEl = byId('scene-title');
+  let titleTimer = 0;
+  const showTitle = (s: Scene) => {
+    titleEl.querySelector('.scene-title__name')!.textContent = s.name;
+    titleEl.querySelector('.scene-title__sub')!.textContent = s.tagline;
+    window.clearTimeout(titleTimer);
+    titleEl.hidden = false;
+    titleEl.classList.remove('is-shown');
+    titleTimer = window.setTimeout(() => {
+      titleEl.classList.add('is-shown');
+      titleTimer = window.setTimeout(() => {
+        titleEl.classList.remove('is-shown');
+        titleTimer = window.setTimeout(() => (titleEl.hidden = true), 1300);
+      }, 2400 + 1200);
+    }, 400);
   };
 
   // ---- panels ------------------------------------------------------------------------
@@ -98,21 +223,37 @@ export function startApp(): void {
     scenes,
     wakeLockSupported: wakeLock.supported,
     finePointer: fine,
+    weather: {
+      place: () => weather.place,
+      useMyLocation: () => weather.useMyLocation(),
+      setPlace: (p) => weather.setPlace(p),
+      forget: () => weather.forgetPlace(),
+    },
     onChange: (patch) => update(patch),
     onClose: () => sheet.close(),
+    onPreview: (on) => {
+      if (on) app.dataset.previewing = '';
+      else delete app.dataset.previewing;
+    },
   });
   const tray = new SceneTray(byId('tray-list'), scenes, fine, (s) => {
     setScene(s);
     trayPanel.close();
   });
+  const checkTray = SceneTray.watchOverflow(byId('tray-list'));
   const trayPanel = new Panel(byId('tray'), btnScenes, (open) => {
-    if (open) sheet.close(false);
+    if (open) {
+      sheet.close(false);
+      requestAnimationFrame(checkTray);
+    }
   });
   let resetTimer = 0;
   const sheet = new Panel(byId('settings'), btnSettings, (open) => {
     window.clearTimeout(resetTimer);
+    app.classList.toggle('sheet-open', open);
     if (open) trayPanel.close(false);
     else resetTimer = window.setTimeout(() => settingsView.reset(), 400);
+    if (!open) delete app.dataset.previewing;
   });
   const anyPanelOpen = () => trayPanel.isOpen || sheet.isOpen;
   const idle = new IdleHider(
@@ -123,6 +264,7 @@ export function startApp(): void {
   );
 
   // ---- state changes ---------------------------------------------------------------------
+  let pictureOnlyHinted = false;
   function update(patch: Partial<Settings>): void {
     const prevQuality = quality();
     settings = { ...settings, ...patch };
@@ -130,6 +272,22 @@ export function startApp(): void {
     applyLook();
     if ('hour12' in patch || 'seconds' in patch || 'date' in patch) clock.setOptions(settings);
     if ('quality' in patch && quality() !== prevQuality) stage.show(scene, quality());
+    if ('tempUnit' in patch || 'weatherCondition' in patch) renderWeather();
+    if ('weather' in patch) {
+      if (settings.weather) {
+        weather.start();
+        renderWeather();
+      } else weather.stop();
+    }
+    if (!settings.showClock && !settings.date && !settings.weather && !pictureOnlyHinted) {
+      pictureOnlyHinted = true;
+      toast(
+        fine
+          ? 'Picture only. Tap anywhere for controls · H brings the text back.'
+          : 'Picture only. Tap anywhere for controls.',
+        3600,
+      );
+    }
     settingsView.update(settings);
   }
 
@@ -138,10 +296,11 @@ export function startApp(): void {
     scene = next;
     settings = { ...settings, scene: next.id };
     persist();
-    applyAccent();
+    applyScene();
     stage.show(next, quality());
     audio.setScene(next, 2);
     tray.setActive(next.id);
+    showTitle(next);
     announce(next.name);
   }
 
@@ -154,10 +313,54 @@ export function startApp(): void {
     announce(on ? 'Sound on' : 'Sound off');
   }
 
-  async function toggleFullscreen(): Promise<void> {
-    if (isFullscreen()) await exitFullscreen();
-    else await enterFullscreen();
+  // "H": hide all text, and bring back exactly what was showing before.
+  let beforeHide: Pick<Settings, 'showClock' | 'date' | 'weather'> | null = null;
+  function toggleText(): void {
+    const anyShown = settings.showClock || settings.date || settings.weather;
+    if (anyShown) {
+      beforeHide = {
+        showClock: settings.showClock,
+        date: settings.date,
+        weather: settings.weather,
+      };
+      pictureOnlyHinted = true;
+      update({ showClock: false, date: false, weather: false });
+    } else {
+      update(beforeHide ?? { showClock: true, date: true, weather: true });
+    }
   }
+
+  async function toggleFullscreen(): Promise<void> {
+    if (isFullscreen()) {
+      await exitFullscreen();
+      return;
+    }
+    if (!fullscreenSupported()) {
+      toast(
+        isAppleMobile()
+          ? 'For full screen, tap Share, then “Add to Home Screen”, and open Hearth from there.'
+          : 'This browser doesn’t allow full screen for web pages. Installing Hearth as an app gives you full screen.',
+        8000,
+      );
+      return;
+    }
+    if (!(await enterFullscreen()))
+      toast('The browser blocked full screen. Tap the button once more.');
+  }
+
+  // ---- first run ---------------------------------------------------------------------------
+  const welcome = byId('welcome');
+  const showWelcome = !settings.visited;
+  if (showWelcome) {
+    welcome.hidden = false;
+    app.dataset.welcome = '';
+  }
+  const leaveWelcome = () => {
+    if (welcome.hidden) return;
+    welcome.classList.add('is-leaving');
+    window.setTimeout(() => delete app.dataset.welcome, 400);
+    window.setTimeout(() => (welcome.hidden = true), 1000);
+  };
 
   /** The first tap: full screen, keep the screen awake, and start sound if it's enabled. */
   function begin(e: Event): void {
@@ -166,6 +369,7 @@ export function startApp(): void {
     beganAt = e.timeStamp;
     hint.classList.remove('is-shown');
     window.setTimeout(() => (hint.hidden = true), 600);
+    leaveWelcome();
     if (!settings.visited) {
       settings = { ...settings, visited: true };
       persist();
@@ -174,6 +378,7 @@ export function startApp(): void {
     if (fullscreenSupported() && !isFullscreen() && !onFullscreenButton) void enterFullscreen();
     void wakeLock.acquire();
     audio.unlock(); // fades sound in over 2 s when enabled
+    maybeAskWeather();
   }
 
   // ---- wiring ------------------------------------------------------------------------------
@@ -222,6 +427,7 @@ export function startApp(): void {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
       const target = e.target as HTMLElement;
       if (target.matches('input[type="range"]') && e.key.startsWith('Arrow')) return;
+      if (target.matches('input[type="search"], input[type="text"]')) return;
       if (/^[1-9]$/.test(e.key)) {
         const s = scenes[Number(e.key) - 1];
         if (s) setScene(s);
@@ -231,6 +437,8 @@ export function startApp(): void {
       } else if (e.key === 'f' || e.key === 'F') {
         // If this key press was the first gesture, begin() already asked for full screen.
         if (e.timeStamp !== beganAt) void toggleFullscreen();
+      } else if (e.key === 'h' || e.key === 'H') {
+        toggleText();
       } else if (e.key === 'Escape') {
         if (anyPanelOpen()) {
           trayPanel.close();
@@ -259,6 +467,7 @@ export function startApp(): void {
       audio.suspend();
     } else {
       clock.resync();
+      weather.wake();
       stage.resume();
       audio.resume();
       wakeLock.refresh();
@@ -273,7 +482,7 @@ export function startApp(): void {
 
   // ---- first paint ------------------------------------------------------------------------
   applyLook();
-  applyAccent();
+  applyScene();
   renderSound();
   renderFullscreen();
   settingsView.update(settings);
@@ -286,17 +495,27 @@ export function startApp(): void {
   audio.setVolume(settings.volume);
   audio.setEnabled(settings.sound, 0);
   clock.start();
+  if (settings.weather) weather.start(); // a known place shows at once; never prompts
 
-  // Reveal the clock once its typeface is ready, so it never visibly swaps fonts.
+  // Reveal the text once its typeface is ready, so it never visibly swaps fonts.
   const reveal = () => app.classList.add('is-ready');
   Promise.race([
     document.fonts?.load('200 96px "Inter Variable"') ?? Promise.resolve(),
     new Promise((r) => window.setTimeout(r, 1500)),
   ]).then(reveal, reveal);
 
-  if (!settings.visited || settings.sound) {
+  if (showWelcome) {
+    byId('begin').focus({ preventScroll: true });
+  } else if (settings.sound) {
     hint.hidden = false;
     requestAnimationFrame(() => hint.classList.add('is-shown'));
   }
   void idle;
+}
+
+/** Mixes two #rrggbb colours (t = share of a). */
+function mixHex(a: string, b: string, t: number): string {
+  const p = (h: string, i: number) => parseInt(h.slice(i, i + 2), 16);
+  const out = [1, 3, 5].map((i) => Math.round(p(a, i) * t + p(b, i) * (1 - t)));
+  return `#${out.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
 }

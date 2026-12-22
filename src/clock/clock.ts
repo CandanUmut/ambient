@@ -77,7 +77,16 @@ export class Clock {
     const key = `${t.hm}|${this.opts.seconds ? t.ss : ''}|${t.period}|${t.date}|${this.opts.date}`;
     if (key === this.last) return;
     this.last = key;
-    this.hm.textContent = t.hm;
+    // Split "9:41" so the separator can breathe on its own (CSS, compositor-only).
+    const m = /^(\d+)(\D)(\d+)$/.exec(t.hm);
+    if (m) {
+      const colon = document.createElement('span');
+      colon.className = 'clock__colon';
+      colon.textContent = m[2]!;
+      this.hm.replaceChildren(m[1]!, colon, m[3]!);
+    } else {
+      this.hm.textContent = t.hm;
+    }
     this.ss.textContent = this.opts.seconds ? t.ss : '';
     this.ss.hidden = !this.opts.seconds;
     this.period.textContent = t.period;
@@ -94,7 +103,9 @@ export class Clock {
   /** Burn-in protection: move to a new tiny offset; CSS animates it over 3 s. */
   private drift(): void {
     const { x, y } = driftOffset(12);
-    this.root.style.setProperty('--drift-x', `${x}px`);
-    this.root.style.setProperty('--drift-y', `${y}px`);
+    // Set on the app root so every piece of on-screen text (clock, weather) moves together.
+    const target = this.root.closest<HTMLElement>('.app') ?? this.root;
+    target.style.setProperty('--drift-x', `${x}px`);
+    target.style.setProperty('--drift-y', `${y}px`);
   }
 }

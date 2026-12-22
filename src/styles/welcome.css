@@ -1,0 +1,173 @@
+/* First visit: the mark draws itself, the flame lights, the name rises, then "Tap to begin"
+   breathes. The whole screen is the button. Gradients only, so it costs nothing over video. */
+.welcome {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+  background:
+    radial-gradient(60% 50% at 50% 46%, rgb(10 8 6 / 0.3), transparent 70%),
+    linear-gradient(rgb(10 8 6 / 0.42), rgb(10 8 6 / 0.62));
+  transition:
+    opacity 900ms var(--ease),
+    visibility 0s 900ms;
+}
+
+.welcome.is-leaving {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.welcome__inner {
+  display: grid;
+  justify-items: center;
+  transition: transform 900ms var(--ease);
+}
+
+.welcome.is-leaving .welcome__inner {
+  transform: scale(1.03);
+}
+
+.welcome__mark {
+  width: clamp(56px, 10vmin, 92px);
+  height: auto;
+  color: var(--ink);
+  overflow: visible;
+}
+
+.welcome__mark .mark-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: hearth-draw 1800ms var(--ease-inout) 200ms forwards;
+}
+
+.welcome__mark .mark-flame {
+  fill: var(--accent);
+  transform-box: view-box;
+  transform-origin: 14.5px 23px;
+  opacity: 0;
+  filter: drop-shadow(0 0 6px color-mix(in oklab, var(--accent) 70%, transparent));
+  animation:
+    hearth-ignite 1400ms var(--ease) 1500ms forwards,
+    hearth-breathe 4.8s ease-in-out 2900ms infinite;
+}
+
+.welcome__word {
+  margin-top: clamp(14px, 2.4vmin, 22px);
+  font-family: 'Fraunces Variable', Georgia, serif;
+  font-size: clamp(2.5rem, 7.5vmin, 4.25rem);
+  font-weight: 360;
+  font-variation-settings: 'SOFT' 100;
+  line-height: 1;
+  letter-spacing: -0.005em;
+  color: var(--ink);
+  opacity: 0;
+  animation: hearth-rise 1200ms var(--ease) 1900ms forwards;
+}
+
+.welcome__line {
+  margin-top: 14px;
+  max-width: 30ch;
+  font-size: clamp(0.875rem, 2vmin, 1rem);
+  line-height: 1.5;
+  color: var(--ink-2);
+  opacity: 0;
+  animation: hearth-rise 1200ms var(--ease) 2300ms forwards;
+}
+
+.welcome__begin {
+  margin-top: clamp(32px, 6vmin, 56px);
+  height: 44px;
+  padding: 0 22px 0 calc(22px + 0.3em);
+  border: 0;
+  border-radius: 999px;
+  background: rgb(255 244 232 / 0.07);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  font-size: 0.75rem;
+  font-weight: 550;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--ink);
+  opacity: 0;
+  animation:
+    hearth-rise 1000ms var(--ease) 3000ms forwards,
+    hearth-pulse 4.8s ease-in-out 4000ms infinite;
+  transition: background-color var(--t-fast) var(--ease);
+}
+
+@media (hover: hover) {
+  .welcome__begin:hover {
+    background: rgb(255 244 232 / 0.12);
+  }
+}
+
+@keyframes hearth-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes hearth-ignite {
+  from {
+    opacity: 0;
+    transform: scale(0.4) translateY(1px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes hearth-breathe {
+  50% {
+    opacity: 0.78;
+    transform: scale(0.965);
+  }
+}
+@keyframes hearth-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes hearth-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.6;
+  }
+}
+@keyframes hearth-fade {
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .welcome__mark .mark-line {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .welcome__mark .mark-flame,
+  .welcome__word,
+  .welcome__line,
+  .welcome__begin {
+    animation: hearth-fade 600ms linear forwards;
+    transform: none;
+  }
+}
+
+/* The mark elsewhere (About lockup). */
+.mark {
+  display: block;
+  width: 100%;
+  height: auto;
+  --mark-accent: var(--accent);
+}

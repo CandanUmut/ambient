@@ -2,6 +2,10 @@ export type Quality = '1080' | '720';
 export type QualitySetting = 'auto' | Quality;
 export type ClockSize = 's' | 'm' | 'l';
 export type ClockPosition = 'bottom-left' | 'top-left' | 'center';
+/** Typeface family for the clock, date and weather (see styles/fonts.css). */
+export type TypeFace = 'modern' | 'serif' | 'geometric' | 'mono';
+export type TypeWeight = 'thin' | 'light' | 'regular';
+export type TempUnitSetting = 'auto' | 'c' | 'f';
 
 export interface Credit {
   /** What the asset is, e.g. "Video" or "Sound". */
@@ -38,8 +42,12 @@ export interface SceneAudio {
 export interface Scene {
   id: string;
   name: string;
+  /** One quiet line under the name ("Oak logs, crackling"). */
+  tagline: string;
   /** Accent color used for the UI and the clock tint. */
   accent: string;
+  /** Strength of the soft shade behind on-screen text (1 = normal; brighter scenes need more). */
+  textShade: number;
   poster: string;
   video: SceneVideo;
   audio: SceneAudio;
@@ -61,4 +69,19 @@ export interface Settings {
   scene: string;
   /** True after the first visit has started once. */
   visited: boolean;
+  /** Show the clock at all (date and weather can still show on their own). */
+  showClock: boolean;
+  /** Show the current weather (asks for location once). */
+  weather: boolean;
+  /** True once the location question has been asked, whatever the answer. */
+  weatherAsked: boolean;
+  tempUnit: TempUnitSetting;
+  /** Text colour for clock, date and weather: 'scene' (follows the scene) or #rrggbb. */
+  textColor: string;
+  typeface: TypeFace;
+  weight: TypeWeight;
+  /** The colon in the time slowly breathes. */
+  breathe: boolean;
+  /** Show the condition ("Light rain") next to the temperature. */
+  weatherCondition: boolean;
 }

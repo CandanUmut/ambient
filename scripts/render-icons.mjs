@@ -14,8 +14,8 @@ const shots = [
 for (const [name, size, maskable] of shots) {
   await page.setViewportSize({ width: size, height: size });
   // Maskable icons need a full-bleed background and the art inside the 80% safe zone.
-  const inner = maskable ? svg.replace('rx="112"', 'rx="0"') : svg;
-  const scale = maskable ? 0.78 : 1;
+  const inner = maskable ? svg.replace('rx="116"', 'rx="0"') : svg;
+  const scale = 1; // the mark already sits inside the 80% safe zone
   await page.setContent(
     `<html><body style="margin:0;background:${maskable ? '#0d0a08' : 'transparent'}">
       <div style="width:${size}px;height:${size}px;display:grid;place-items:center">

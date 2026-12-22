@@ -2,8 +2,10 @@
   "scenes": [
     {
       "id": "fireplace",
-      "name": "Fireplace",
+      "name": "Fireside",
+      "tagline": "Oak logs, crackling",
       "accent": "#e0975f",
+      "textShade": 1.2,
       "poster": "media/fireplace/poster.webp",
       "video": {
         "loopSeconds": 42.92,
@@ -47,8 +49,10 @@
     },
     {
       "id": "rain",
-      "name": "Rain on a window",
+      "name": "Rain on glass",
+      "tagline": "A slow afternoon",
       "accent": "#8fa9c4",
+      "textShade": 1.0,
       "poster": "media/rain/poster.webp",
       "video": {
         "loopSeconds": 40,
@@ -93,10 +97,12 @@
     {
       "id": "ocean",
       "name": "Ocean at dusk",
+      "tagline": "Waves on the shore",
       "accent": "#86a6c0",
+      "textShade": 0.7,
       "poster": "media/ocean/poster.webp",
       "video": {
-        "loopSeconds": 37.2,
+        "loopSeconds": 36.9,
         "handleSeconds": 1,
         "sources": {
           "1080": "media/ocean/video-1080.mp4",

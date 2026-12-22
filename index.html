@@ -16,7 +16,7 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
   </head>
   <body>
@@ -38,13 +38,53 @@
         </div>
       </div>
 
+      <div class="weather" id="weather" hidden>
+        <span class="weather__temp"></span><span class="weather__cond"></span>
+      </div>
+
+      <p class="scene-title" id="scene-title" aria-hidden="true" hidden>
+        <span class="scene-title__name"></span><span class="scene-title__sub"></span>
+      </p>
+
+      <div class="welcome" id="welcome" hidden>
+        <div class="welcome__inner">
+          <svg class="welcome__mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <path
+              class="mark-line"
+              pathLength="1"
+              d="M23.5 26.5V14a9 9 0 0 0-18 0v12.5h21"
+              stroke="currentColor"
+              stroke-width="2.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+            <path
+              class="mark-flame"
+              d="M14.5 10.5c2.9 3.4 4.5 5.9 4.5 8.1a4.5 4.5 0 0 1-9 0c0-2.2 1.6-4.7 4.5-8.1Z"
+            />
+          </svg>
+          <p class="welcome__word">hearth</p>
+          <p class="welcome__line">Real places, real sound, a quiet clock.</p>
+          <button class="welcome__begin" id="begin" type="button">Tap to begin</button>
+        </div>
+      </div>
+
       <p class="hint" id="hint" hidden>Tap to begin</p>
+      <p class="toast" id="toast" role="status" aria-live="polite" hidden></p>
+      <div class="ask" id="ask" role="dialog" aria-labelledby="ask-text" hidden>
+        <p id="ask-text">Show the weather where you are?</p>
+        <div class="ask__actions">
+          <button class="text-btn text-btn--strong" id="ask-yes" type="button">Yes</button>
+          <button class="text-btn" id="ask-no" type="button">Not now</button>
+        </div>
+      </div>
 
       <div class="controls" id="controls">
         <div class="panel tray" id="tray" role="dialog" aria-label="Scenes" hidden>
           <ul class="tray__list" id="tray-list"></ul>
         </div>
 
+        <div class="scrim" aria-hidden="true"></div>
         <div
           class="panel sheet"
           id="settings"

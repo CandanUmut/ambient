@@ -2,15 +2,16 @@ import { expect, test } from '@playwright/test';
 import { audioState, currentScene, seed, trackAudio, videoPlaying } from './helpers';
 
 test.describe('Hearth', () => {
-  test('first visit: poster, hint, tap to begin, video plays, sound off', async ({ page }) => {
+  test('first visit: welcome, tap to begin, video plays, sound off', async ({ page }) => {
     await trackAudio(page);
     await page.goto('./');
     await expect(page.locator('.layer').first()).toHaveCSS('background-image', /poster\.webp/);
-    await expect(page.locator('#hint')).toBeVisible();
-    await expect(page.locator('#hint')).toHaveText('Tap to begin');
+    await expect(page.locator('#welcome')).toBeVisible();
+    await expect(page.locator('.welcome__word')).toHaveText('hearth');
+    await expect(page.locator('#begin')).toHaveText('Tap to begin');
     await expect(page.locator('#btn-sound')).toHaveAttribute('aria-pressed', 'false');
     await page.mouse.click(640, 300);
-    await expect(page.locator('#hint')).toBeHidden();
+    await expect(page.locator('#welcome')).toBeHidden();
     await videoPlaying(page);
     await expect(page.locator('.loop').first()).toHaveClass(/is-playing/);
     // Clock shows a real time and the date by default (12-hour).
@@ -69,11 +70,15 @@ test.describe('Hearth', () => {
     await page.locator('#btn-settings').click();
     const sheet = page.locator('#settings');
     await expect(sheet).toBeVisible();
-    await sheet.getByRole('radio', { name: '24h' }).check();
-    await sheet.getByRole('switch', { name: 'Show seconds' }).check();
-    await sheet.getByRole('radio', { name: 'L', exact: true }).check();
     await sheet.getByRole('radio', { name: 'Top left' }).check();
     await sheet.getByRole('slider', { name: 'Dim' }).fill('30');
+    await sheet.getByRole('button', { name: /Appearance/ }).click();
+    await sheet.getByRole('radio', { name: 'Serif' }).check();
+    await sheet.getByRole('radio', { name: 'Ember' }).check();
+    await sheet.getByRole('radio', { name: 'Light', exact: true }).check();
+    await sheet.getByRole('radio', { name: 'L', exact: true }).check();
+    await sheet.getByRole('radio', { name: '24h' }).check();
+    await sheet.getByRole('switch', { name: 'Show seconds' }).check();
     await page.keyboard.press('Escape');
     await expect(sheet).toBeHidden();
     await page.reload();
@@ -82,6 +87,58 @@ test.describe('Hearth', () => {
     await expect(page.locator('.clock__ss')).toBeVisible();
     await expect(page.locator('.clock__period')).toBeHidden();
     await expect(page.locator('.dim')).toHaveCSS('opacity', '0.3');
+    await expect(page.locator('#app')).toHaveAttribute('data-face', 'serif');
+    await expect(page.locator('#app')).toHaveAttribute('data-weight', 'light');
+    await expect(page.locator('.clock')).toHaveCSS('color', 'rgb(242, 184, 128)');
+  });
+
+  test('on-screen text can be hidden down to picture only, and H brings it back', async ({
+    page,
+  }) => {
+    await seed(page, { visited: true, weather: false });
+    await page.goto('./');
+    await page.locator('#btn-settings').click();
+    const sheet = page.locator('#settings');
+    await sheet.getByRole('checkbox', { name: 'Clock' }).uncheck();
+    await expect(page.locator('.clock__time')).toBeHidden();
+    await expect(page.locator('.clock__date')).toBeVisible();
+    await sheet.getByRole('checkbox', { name: 'Date' }).uncheck();
+    await expect(page.locator('.clock__date')).toBeHidden();
+    await expect(sheet.getByText('Picture only.')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('h');
+    await expect(page.locator('.clock__time')).toBeVisible();
+    await page.keyboard.press('h');
+    await expect(page.locator('.clock__time')).toBeHidden();
+  });
+
+  test('weather: asks once after the first tap, then shows the temperature', async ({
+    page,
+    context,
+  }) => {
+    await context.grantPermissions(['geolocation']);
+    await context.setGeolocation({ latitude: 38.7223, longitude: -9.1393 });
+    await page.route('https://api.open-meteo.com/**', (route) =>
+      route.fulfill({
+        json: { current: { temperature_2m: 17.6, weather_code: 61, is_day: 1 } },
+      }),
+    );
+    await seed(page, { visited: true, tempUnit: 'c' });
+    await page.goto('./');
+    await expect(page.locator('#ask')).toBeHidden();
+    await page.mouse.click(640, 300);
+    await expect(page.locator('#ask')).toBeVisible({ timeout: 12_000 });
+    await page.getByRole('button', { name: 'Yes' }).click();
+    await expect(page.locator('#weather')).toBeVisible();
+    await expect(page.locator('.weather__temp')).toHaveText('18°');
+    await expect(page.locator('.weather__cond')).toHaveText('Light rain');
+    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('hearth:weather')!));
+    expect(stored).toMatchObject({ lat: 38.72, lon: -9.14 });
+    await page.reload();
+    await expect(page.locator('.weather__temp')).toHaveText('18°');
+    await page.mouse.click(640, 300);
+    await page.waitForTimeout(9000);
+    await expect(page.locator('#ask')).toBeHidden(); // asked once only
   });
 
   test('12h / 24h clock formats', async ({ page }) => {
@@ -92,6 +149,10 @@ test.describe('Hearth', () => {
     await expect(page.locator('.clock__period')).toHaveText('PM');
     await expect(page.locator('.clock__date')).toHaveText('Sunday, December 20');
     await page.locator('#btn-settings').click();
+    await page
+      .locator('#settings')
+      .getByRole('button', { name: /Appearance/ })
+      .click();
     await page.locator('#settings').getByRole('radio', { name: '24h' }).check();
     await expect(page.locator('.clock__hm')).toHaveText('21:05');
     await expect(page.locator('.clock__period')).toBeHidden();
@@ -109,7 +170,7 @@ test.describe('Hearth', () => {
     await expect(page.locator('#btn-sound')).toHaveAttribute('aria-pressed', 'true');
     await page.locator('#btn-settings').click();
     await expect(page.locator('#settings')).toBeVisible();
-    await expect(page.locator('#settings .keys')).toBeVisible();
+    await expect(page.locator('#settings .shortcuts')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.locator('#settings')).toBeHidden();
   });

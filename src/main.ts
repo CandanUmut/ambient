@@ -5,6 +5,7 @@ import './styles/stage.css';
 import './styles/clock.css';
 import './styles/controls.css';
 import './styles/sheet.css';
+import './styles/welcome.css';
 import { registerSW } from 'virtual:pwa-register';
 import { startApp } from './app';
 

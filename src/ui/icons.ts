@@ -26,3 +26,13 @@ export const icons = {
   chevron: svg('<path d="m9.75 6.75 5.25 5.25-5.25 5.25"/>'),
   check: svg('<path d="m6.5 12.5 3.5 3.5 7.5-8"/>'),
 } as const;
+
+/**
+ * The Hearth mark: one line draws an arched alcove and runs on as the hearthstone; inside,
+ * a single flame (upside down, a raindrop). The flame takes --mark-accent when set.
+ */
+export const MARK_LINE = 'M23.5 26.5V14a9 9 0 0 0-18 0v12.5h21';
+export const MARK_FLAME =
+  'M14.5 10.5c2.9 3.4 4.5 5.9 4.5 8.1a4.5 4.5 0 0 1-9 0c0-2.2 1.6-4.7 4.5-8.1Z';
+export const markSvg = (cls = 'mark') =>
+  `<svg class="${cls}" viewBox="0 0 32 32" fill="none" aria-hidden="true" focusable="false"><path class="mark-line" pathLength="1" d="${MARK_LINE}" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path class="mark-flame" d="${MARK_FLAME}" fill="var(--mark-accent, currentColor)"/></svg>`;

@@ -24,6 +24,12 @@ export class LoopPlayer {
   private wantPlaying = false;
   private loop: number;
   private readonly handle: number;
+  /**
+   * How far into the file the standby waits. Starting playback takes a device-dependent moment
+   * while the outgoing video keeps moving; pre-positioning the standby by that delay keeps both
+   * pictures in step during the fade. Learned and corrected on every swap.
+   */
+  private lead = 0.05;
 
   constructor(src: string, loopSeconds: number, handleSeconds: number) {
     this.loop = loopSeconds;
@@ -140,7 +146,7 @@ export class LoopPlayer {
     window.clearTimeout(this.timer);
     const from = this.current;
     const to = this.standby;
-    to.currentTime = 0;
+    if (Math.abs(to.currentTime - this.lead) > 0.03) to.currentTime = this.lead;
     let settled = false;
 
     // If the standby never starts (decoder evicted, stalled network), fall back after 1.5 s
@@ -166,11 +172,17 @@ export class LoopPlayer {
         if (this.destroyed) return;
         from.classList.remove('is-behind');
         from.pause();
-        from.currentTime = 0; // becomes the buffered standby
+        from.currentTime = this.lead; // becomes the buffered standby
         this.swapping = false;
         if (this.wantPlaying) this.schedule();
       }, SWAP_FADE_MS + 60);
     };
+    const rvfc = (to as unknown as { requestVideoFrameCallback?: RVFC }).requestVideoFrameCallback;
+    rvfc?.call(to, (_now, meta) => {
+      // Positive error: the outgoing video was further along than the new one's first frame.
+      const err = from.currentTime - this.loop - meta.mediaTime;
+      if (Math.abs(err) < 0.5) this.lead = Math.min(0.5, Math.max(0, this.lead + 0.6 * err));
+    });
     to.play().then(reveal, () => {
       if (settled) return;
       settled = true;

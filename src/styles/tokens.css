@@ -11,13 +11,15 @@
   /* Ink: warm off-white, never pure white. */
   --ink: #f2ede6;
   --ink-2: rgb(242 237 230 / 0.74);
-  --ink-3: rgb(242 237 230 / 0.52);
+  --ink-3: rgb(242 237 230 / 0.6);
   --bg: #0d0a08;
 
   /* Surfaces */
-  --glass: rgb(20 16 13 / 0.56);
-  --glass-strong: rgb(22 17 14 / 0.84);
+  /* Glass carries a trace of the scene's accent. */
+  --glass: color-mix(in oklab, rgb(20 16 13 / 0.56) 92%, var(--accent));
+  --glass-strong: color-mix(in oklab, rgb(22 17 14 / 0.86) 95%, var(--accent));
   --hairline: rgb(255 244 232 / 0.1);
+  --hairline-accent: color-mix(in oklab, rgb(255 244 232 / 0.1) 70%, var(--accent) 30%);
   --hover: rgb(255 244 232 / 0.08);
   --press: rgb(255 244 232 / 0.13);
   --selected: rgb(255 244 232 / 0.15);

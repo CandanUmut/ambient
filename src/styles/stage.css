@@ -2,8 +2,14 @@
   position: fixed;
   inset: 0;
   overflow: hidden;
-  /* Loading state: a warm, quiet glow instead of a black void. */
-  background: radial-gradient(120% 90% at 50% 42%, #21170f 0%, #120d0a 55%, var(--bg) 100%);
+  /* Loading state: a quiet glow in the scene's own colour instead of a black void. */
+  --shade: color-mix(in oklab, var(--accent) 8%, #070605);
+  background: radial-gradient(
+    120% 90% at 50% 42%,
+    color-mix(in oklab, var(--accent) 16%, #120d0a) 0%,
+    #0e0b09 55%,
+    var(--bg) 100%
+  );
 }
 
 .app[data-input='fine'][data-controls='hidden'] {
@@ -70,7 +76,7 @@
   transition: opacity 320ms linear;
 }
 
-/* Depth and legibility: a soft vignette plus gentle top/bottom shading. */
+/* Depth and legibility: a soft vignette plus gentle top/bottom shading, tinted by the scene. */
 .vignette {
   position: absolute;
   inset: 0;
@@ -79,16 +85,71 @@
     radial-gradient(
       ellipse 125% 100% at 50% 45%,
       transparent 38%,
-      rgb(8 6 5 / 0.32) 72%,
-      rgb(8 6 5 / 0.7) 100%
+      color-mix(in srgb, var(--shade) 32%, transparent) 72%,
+      color-mix(in srgb, var(--shade) 70%, transparent) 100%
     ),
     linear-gradient(
       to bottom,
-      rgb(8 6 5 / 0.22),
+      color-mix(in srgb, var(--shade) 22%, transparent),
       transparent 24%,
       transparent 68%,
-      rgb(8 6 5 / 0.42)
+      color-mix(in srgb, var(--shade) 42%, transparent)
     );
+}
+
+/* A soft shade in whichever corners hold text, scaled per scene (--text-shade). */
+.vignette::before,
+.vignette::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    opacity var(--t-scene) var(--ease-inout),
+    background var(--t-scene) var(--ease-inout);
+}
+.app {
+  --corner-dark: color-mix(in srgb, var(--shade) calc(60% * var(--text-shade, 1)), transparent);
+  --corner-mid: color-mix(in srgb, var(--shade) calc(24% * var(--text-shade, 1)), transparent);
+}
+.app[data-ink='dark'] {
+  --corner-dark: color-mix(in srgb, #fffaf2 calc(38% * var(--text-shade, 1)), transparent);
+  --corner-mid: color-mix(in srgb, #fffaf2 calc(14% * var(--text-shade, 1)), transparent);
+}
+.app[data-clock-position='bottom-left'] .vignette::before {
+  background: radial-gradient(
+    70% 55% at 0% 100%,
+    var(--corner-dark),
+    var(--corner-mid) 45%,
+    transparent 75%
+  );
+}
+.app[data-clock-position='top-left'] .vignette::before {
+  background: radial-gradient(
+    70% 55% at 0% 0%,
+    var(--corner-dark),
+    var(--corner-mid) 45%,
+    transparent 75%
+  );
+}
+.app[data-clock-position='center'] .vignette::before {
+  background: radial-gradient(42% 32% at 50% 50%, var(--corner-mid), transparent 80%);
+}
+.app[data-show-clock='true'] .vignette::before,
+.app[data-show-date='true'] .vignette::before {
+  opacity: 1;
+}
+/* The weather corner (right side, same edge as the clock). */
+.app .vignette::after {
+  background: radial-gradient(40% 35% at 100% 100%, var(--corner-mid), transparent 75%);
+}
+.app[data-clock-position='top-left'] .vignette::after,
+.app[data-clock-position='center'] .vignette::after {
+  background: radial-gradient(40% 35% at 100% 0%, var(--corner-mid), transparent 75%);
+}
+.app[data-show-weather='true'] .vignette::after {
+  opacity: 1;
 }
 
 .dim {

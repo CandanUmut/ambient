@@ -1,8 +1,9 @@
 /* Settings: a bottom sheet on touch and narrow screens … */
 .sheet {
-  left: 50%;
+  left: 0;
+  right: 0;
+  margin-inline: auto;
   bottom: 0;
-  translate: -50% 0;
   width: min(560px, 100vw);
   max-height: min(84vh, 780px);
   padding-bottom: var(--safe-b);
@@ -24,9 +25,9 @@
   .app[data-input='fine'] .sheet {
     left: auto;
     right: 24px;
+    margin: 0;
     bottom: calc(var(--bar-bottom) + var(--bar-height) + 12px);
-    translate: none;
-    width: 380px;
+    width: 392px;
     max-height: calc(100vh - var(--bar-height) - var(--bar-bottom) - 40px);
     padding-bottom: 0;
     border-radius: var(--r-l);
@@ -56,6 +57,22 @@
 
 .sheet > .view {
   max-height: calc(min(84vh, 780px) - var(--safe-b));
+}
+
+/* Appearance on a tablet: a half-height sheet so the clock stays visible above it. */
+.app[data-previewing]:not([data-input='fine']) .sheet > .view {
+  max-height: 52vh;
+}
+
+/* Sub-views arrive with a short horizontal glide. */
+.view.is-entering {
+  animation: view-in var(--t-ui) var(--ease);
+}
+@keyframes view-in {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
 }
 
 @media (min-width: 721px) and (min-height: 560px) {
@@ -159,6 +176,372 @@
   color: var(--ink-3);
 }
 
+.row__end {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.row__hint {
+  overflow: hidden;
+  max-width: 14rem;
+  font-size: 0.8125rem;
+  color: var(--ink-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.group__title--split {
+  display: flex;
+  justify-content: space-between;
+}
+
+.group__value {
+  letter-spacing: 0.06em;
+  text-transform: none;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+.group--end {
+  padding-top: var(--s2);
+}
+
+/* ---- On screen: toggle chips -------------------------------------------------------------- */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  padding-block: var(--s2);
+}
+.chip {
+  position: relative;
+}
+.chip input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.chip > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 16px 0 12px;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--ink-2);
+  background: rgb(255 255 255 / 0.05);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  transition:
+    background-color var(--t-fast) var(--ease),
+    color var(--t-fast) var(--ease),
+    box-shadow var(--t-fast) var(--ease);
+}
+.chip__check {
+  display: grid;
+  width: 18px;
+  opacity: 0.35;
+  transition: opacity var(--t-fast) var(--ease);
+}
+.chip__check .icon {
+  width: 18px;
+  height: 18px;
+}
+.chip input:checked + span {
+  background: var(--selected);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 45%, transparent);
+}
+.chip input:checked + span .chip__check {
+  opacity: 1;
+  color: var(--accent);
+}
+.chip input:focus-visible + span {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* ---- picture tiles (position, typeface) ---------------------------------------------------- */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--s2);
+  padding-block: var(--s2);
+}
+.tiles--faces {
+  grid-template-columns: repeat(2, 1fr);
+}
+.tile {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  padding: 12px 8px 10px;
+  border-radius: 16px;
+  background: rgb(255 255 255 / 0.04);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  color: var(--ink-2);
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition:
+    background-color var(--t-fast) var(--ease),
+    box-shadow var(--t-fast) var(--ease);
+}
+.tile__input {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.tile:has(.tile__input:checked) {
+  background: var(--selected);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.tile:has(.tile__input:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.tile:has(.tile__input:disabled) {
+  opacity: 0.4;
+  cursor: default;
+}
+@media (hover: hover) {
+  .tile:not(:has(.tile__input:checked)):hover {
+    background: var(--hover);
+  }
+}
+.tile__screen {
+  position: relative;
+  width: 64px;
+  height: 40px;
+  border-radius: 6px;
+  background: linear-gradient(160deg, color-mix(in oklab, var(--accent) 30%, #2a211b), #15100d);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+}
+.tile__text {
+  position: absolute;
+  width: 18px;
+  height: 7px;
+  border-radius: 2px;
+  background: var(--ink);
+  box-shadow: 0 5px 0 -2px rgb(242 237 230 / 0.55);
+}
+.tile__screen--bottom-left .tile__text {
+  left: 6px;
+  bottom: 9px;
+}
+.tile__screen--top-left .tile__text {
+  left: 6px;
+  top: 6px;
+}
+.tile__screen--center .tile__text {
+  left: 23px;
+  top: 15px;
+}
+.tile__sample {
+  font-size: 1.75rem;
+  line-height: 1;
+  font-weight: 300;
+  color: var(--ink);
+}
+.face-modern {
+  font-family: 'Inter Variable', var(--font);
+  font-feature-settings: 'ss01' 1;
+  font-weight: 250;
+}
+.face-serif {
+  font-family: 'Fraunces Variable', Georgia, serif;
+  font-variation-settings: 'SOFT' 100;
+}
+.face-geometric {
+  font-family: 'Jost Variable', var(--font);
+}
+.face-mono {
+  font-family: 'Geist Mono Variable', ui-monospace, monospace;
+  letter-spacing: -0.04em;
+}
+
+/* ---- colour swatches ---------------------------------------------------------------------- */
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-block: var(--s2);
+}
+.swatch {
+  position: relative;
+  display: block;
+  width: 34px;
+  height: 34px;
+  cursor: pointer;
+}
+.swatch__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.swatch__dot {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18);
+  transition: box-shadow var(--t-fast) var(--ease);
+}
+.swatch--scene .swatch__dot {
+  background: linear-gradient(135deg, #f2ede6 50%, var(--accent) 50%);
+}
+.swatch--custom .swatch__dot {
+  background: conic-gradient(#f2b880, #eac5bc, #d3dfec, #cad8b8, #f2b880);
+}
+.swatch__input:checked + .swatch__dot {
+  box-shadow:
+    0 0 0 3px var(--glass-strong),
+    0 0 0 4.5px var(--ink);
+}
+.swatch__input:focus-visible + .swatch__dot {
+  outline: 2px solid var(--ink);
+  outline-offset: 5px;
+}
+.swatch__picker {
+  position: absolute;
+  left: 0;
+  top: 100%;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ---- weather location --------------------------------------------------------------------- */
+.place {
+  margin: var(--s2) 0 var(--s3);
+  font-size: 1rem;
+  font-weight: 500;
+}
+.place.is-empty {
+  color: var(--ink-3);
+  font-weight: 400;
+}
+.stack {
+  display: grid;
+  gap: var(--s2);
+  justify-items: start;
+}
+.pill-btn {
+  height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--selected);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 40%, transparent);
+  color: var(--ink);
+  font-size: 0.9375rem;
+  font-weight: 550;
+}
+@media (hover: hover) {
+  .pill-btn:hover {
+    background: var(--press);
+  }
+}
+.field {
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--r-s);
+  background: rgb(255 255 255 / 0.06);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9375rem;
+  user-select: text;
+}
+.field::placeholder {
+  color: var(--ink-3);
+}
+.field:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+.results {
+  display: grid;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.results:empty {
+  display: none;
+}
+.result {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--r-s);
+  background: transparent;
+  color: var(--ink);
+  font-size: 0.9375rem;
+  text-align: left;
+}
+@media (hover: hover) {
+  .result:hover {
+    background: var(--hover);
+  }
+}
+
+/* ---- laptop shortcut line ------------------------------------------------------------------ */
+.shortcuts {
+  padding: var(--s3) 0 var(--s1);
+  border-top: 1px solid var(--hairline);
+  font-size: 0.8125rem;
+  line-height: 2;
+  color: var(--ink-3);
+}
+
+/* ---- About lockup -------------------------------------------------------------------------- */
+.lockup {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.32em;
+  margin: var(--s3) 0 0;
+  font-size: 1.75rem;
+}
+.lockup__mark {
+  display: block;
+  width: 1.05em;
+  margin-bottom: 0.04em;
+  color: var(--ink);
+}
+.lockup__word {
+  font-family: 'Fraunces Variable', Georgia, serif;
+  font-weight: 360;
+  font-variation-settings: 'SOFT' 100;
+  line-height: 1;
+  letter-spacing: -0.005em;
+}
+.lockup__version {
+  margin-top: 6px !important;
+}
+
 .row__range {
   display: flex;
   align-items: center;
@@ -251,13 +634,18 @@
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: var(--ink);
-  box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
+  background: #fffaf3;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.4);
   transition: transform var(--t-ui) var(--ease);
 }
 
 .switch:checked {
-  background: color-mix(in oklab, var(--accent) 62%, #2a201a);
+  background: var(--accent);
+}
+
+.switch:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
 }
 
 .switch:checked::before {
@@ -305,7 +693,19 @@
   font-weight: 600;
 }
 
+.credit__item a {
+  color: var(--ink-2);
+  text-decoration: none;
+}
+@media (hover: hover) {
+  .credit__item a:hover {
+    color: var(--ink);
+    text-decoration: underline;
+  }
+}
+
 .credit__item {
+  max-width: 46ch;
   display: grid;
   grid-template-columns: 52px 1fr;
   gap: var(--s2);

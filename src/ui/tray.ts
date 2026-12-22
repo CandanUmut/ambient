@@ -33,9 +33,14 @@ export class SceneTray {
         h(
           'span',
           { class: 'card__label' },
-          h('span', { class: 'card__name' }, scene.name),
+          h(
+            'span',
+            { class: 'card__text' },
+            h('span', { class: 'card__name' }, scene.name),
+            h('span', { class: 'card__sub' }, scene.tagline),
+          ),
           showKeys && i < 9
-            ? h('kbd', { class: 'card__key', 'aria-hidden': 'true' }, String(i + 1))
+            ? h('span', { class: 'card__key', 'aria-hidden': 'true' }, String(i + 1))
             : null,
         ),
       );
@@ -43,6 +48,17 @@ export class SceneTray {
       this.buttons.set(scene.id, btn);
       list.append(h('li', {}, btn));
     });
+  }
+
+  /** Fades the right edge while more cards are scrolled out of view. */
+  static watchOverflow(list: HTMLElement): () => void {
+    const check = () => {
+      const more = list.scrollLeft + list.clientWidth < list.scrollWidth - 4;
+      list.classList.toggle('is-clipped', more);
+    };
+    list.addEventListener('scroll', check, { passive: true });
+    window.addEventListener('resize', check);
+    return check;
   }
 
   setActive(id: string): void {

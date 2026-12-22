@@ -1,4 +1,12 @@
-import type { ClockPosition, ClockSize, QualitySetting, Settings } from './types';
+import type {
+  ClockPosition,
+  ClockSize,
+  QualitySetting,
+  Settings,
+  TempUnitSetting,
+  TypeFace,
+  TypeWeight,
+} from './types';
 
 const KEY = 'hearth:v1';
 
@@ -14,6 +22,15 @@ export const DEFAULTS: Readonly<Settings> = Object.freeze({
   volume: 0.7,
   scene: '',
   visited: false,
+  showClock: true,
+  weather: true,
+  weatherAsked: false,
+  tempUnit: 'auto',
+  textColor: 'scene',
+  typeface: 'modern',
+  weight: 'thin',
+  breathe: true,
+  weatherCondition: true,
 });
 
 const oneOf =
@@ -39,6 +56,16 @@ const validators: { [K in keyof Settings]: (v: unknown) => v is Settings[K] } = 
   volume: inRange(0, 1),
   scene: (v): v is string => typeof v === 'string',
   visited: isBool,
+  showClock: isBool,
+  weather: isBool,
+  weatherAsked: isBool,
+  tempUnit: oneOf<TempUnitSetting>(['auto', 'c', 'f']),
+  textColor: (v): v is string =>
+    v === 'scene' || (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v)),
+  typeface: oneOf<TypeFace>(['modern', 'serif', 'geometric', 'mono']),
+  weight: oneOf<TypeWeight>(['thin', 'light', 'regular']),
+  breathe: isBool,
+  weatherCondition: isBool,
 };
 
 /** Merges untrusted stored data over the defaults, field by field. */

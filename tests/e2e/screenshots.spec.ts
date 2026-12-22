@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { type Page, test } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import scenes from '../../src/scenes.json' with { type: 'json' };
 import { seed, videoPlaying } from './helpers';
@@ -11,6 +11,24 @@ const sizes = [
   { w: 1440, h: 900, touch: false, label: 'laptop-1440' },
 ];
 const OUT = 'docs/screenshots';
+
+/** A fixed weather reading (no network) so the corner readout shows in the shots. */
+async function withWeather(page: Page): Promise<void> {
+  await page.route('https://api.open-meteo.com/**', (route) =>
+    route.fulfill({ json: { current: { temperature_2m: 7.4, weather_code: 3, is_day: 0 } } }),
+  );
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      'hearth:weather',
+      JSON.stringify({
+        lat: 51.51,
+        lon: -0.13,
+        name: 'London, England, United Kingdom',
+        reading: { temp: 7.4, code: 3, isDay: false, at: Date.now() },
+      }),
+    );
+  });
+}
 mkdirSync(OUT, { recursive: true });
 
 test.describe.configure({ mode: 'serial' });
@@ -26,7 +44,8 @@ for (const size of sizes) {
       test(`${scene.id}`, async ({ page }) => {
         await page.clock.install({ time: new Date(2026, 11, 20, 21, 41, 0) });
         await page.clock.resume();
-        await seed(page, { visited: true, scene: scene.id });
+        await withWeather(page);
+        await seed(page, { visited: true, weatherAsked: true, tempUnit: 'c', scene: scene.id });
         await page.goto('./');
         await videoPlaying(page);
         await page.waitForTimeout(1500);
@@ -45,8 +64,11 @@ for (const size of sizes) {
 
 test.describe('panels', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
-  test('laptop settings, about and scene tray', async ({ page }) => {
-    await seed(page, { visited: true, scene: 'fireplace' });
+  test('laptop settings, appearance, weather, about and scene tray', async ({ page }) => {
+    await page.clock.install({ time: new Date(2026, 11, 20, 21, 41, 0) });
+    await page.clock.resume();
+    await withWeather(page);
+    await seed(page, { visited: true, weatherAsked: true, tempUnit: 'c', scene: 'fireplace' });
     await page.goto('./');
     await videoPlaying(page);
     await page.locator('#btn-scenes').click();
@@ -55,20 +77,50 @@ test.describe('panels', () => {
     await page.locator('#btn-settings').click();
     await page.waitForTimeout(600);
     await page.screenshot({ path: `${OUT}/panel-settings-laptop.jpg`, quality: 82 });
-    await page.getByText('About & credits').click();
-    await page.waitForTimeout(300);
-    await page.screenshot({ path: `${OUT}/panel-about-laptop.jpg`, quality: 82 });
+    const sheet = page.locator('#settings');
+    for (const [name, file] of [
+      ['Appearance', 'appearance'],
+      ['Weather', 'weather'],
+      ['About Hearth', 'about'],
+    ] as const) {
+      await sheet.getByRole('button', { name: new RegExp(`^${name}`) }).click();
+      await page.waitForTimeout(500);
+      await page.screenshot({ path: `${OUT}/panel-${file}-laptop.jpg`, quality: 82 });
+      await sheet.locator('.view:not([hidden]) .btn--back').click();
+      await page.waitForTimeout(300);
+    }
+  });
+
+  test('first-run welcome', async ({ page }) => {
+    await page.goto('./');
+    await page.waitForTimeout(4500);
+    await page.screenshot({ path: `${OUT}/welcome-laptop.jpg`, quality: 82 });
   });
 });
 
 test.describe('tablet panels', () => {
   test.use({ viewport: { width: 800, height: 1280 }, hasTouch: true, isMobile: true });
-  test('tablet settings sheet', async ({ page }) => {
-    await seed(page, { visited: true, scene: 'rain' });
+  test('tablet settings sheet and appearance preview', async ({ page }) => {
+    await page.clock.install({ time: new Date(2026, 11, 20, 21, 41, 0) });
+    await page.clock.resume();
+    await withWeather(page);
+    await seed(page, { visited: true, weatherAsked: true, tempUnit: 'c', scene: 'rain' });
     await page.goto('./');
     await videoPlaying(page);
     await page.locator('#btn-settings').tap();
     await page.waitForTimeout(700);
     await page.screenshot({ path: `${OUT}/panel-settings-tablet.jpg`, quality: 82 });
+    await page
+      .locator('#settings')
+      .getByRole('button', { name: /^Appearance/ })
+      .tap();
+    await page.waitForTimeout(900);
+    await page.screenshot({ path: `${OUT}/panel-appearance-tablet.jpg`, quality: 82 });
+  });
+
+  test('tablet welcome', async ({ page }) => {
+    await page.goto('./');
+    await page.waitForTimeout(4500);
+    await page.screenshot({ path: `${OUT}/welcome-tablet.jpg`, quality: 82 });
   });
 });

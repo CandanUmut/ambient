@@ -49,4 +49,14 @@ describe('settings store', () => {
       }),
     ).toBe(false);
   });
+
+  it('validates appearance fields', () => {
+    expect(sanitize({ textColor: '#AABBCC' }).textColor).toBe('#AABBCC');
+    expect(sanitize({ textColor: 'scene' }).textColor).toBe('scene');
+    expect(sanitize({ textColor: 'red' }).textColor).toBe('scene');
+    expect(sanitize({ textColor: 'url(x)' }).textColor).toBe('scene');
+    expect(sanitize({ typeface: 'serif' }).typeface).toBe('serif');
+    expect(sanitize({ typeface: 'comic' }).typeface).toBe('modern');
+    expect(sanitize({ weight: 'regular', showClock: false }).showClock).toBe(false);
+  });
 });

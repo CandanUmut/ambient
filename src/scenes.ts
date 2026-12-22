@@ -18,7 +18,9 @@ export function validateScene(s: unknown, index: number): Scene {
   str('id');
   if (!/^[a-z0-9-]+$/.test(o.id as string)) fail('"id" must be kebab-case');
   str('name');
+  str('tagline');
   if (!HEX.test(str('accent'))) fail('"accent" must be a #rrggbb color');
+  num('textShade', o.textShade, 0);
   str('poster');
 
   const video = o.video as Record<string, unknown> | undefined;
