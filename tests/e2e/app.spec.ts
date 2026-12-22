@@ -255,7 +255,7 @@ test.describe('Hearth', () => {
     await page.goto('./');
     await expect(page.locator('.clock__hm')).toHaveText('9:05');
     await expect(page.locator('.clock__period')).toHaveText('PM');
-    await expect(page.locator('.clock__date')).toHaveText('Sunday, December 20');
+    await expect(page.locator('.clock__date')).toHaveText('Sunday · December 20');
     await page.locator('#btn-settings').click();
     await page
       .locator('#settings')

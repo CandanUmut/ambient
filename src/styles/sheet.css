@@ -74,15 +74,38 @@
     transform: translateX(16px);
   }
 }
+.view.is-entering[data-dir='back'] {
+  animation-name: view-back;
+}
+@keyframes view-back {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .view.is-entering {
     animation: none;
   }
 }
 
+/* One object, turning pages: on laptops the panel keeps one height across its views, so the
+   header never jumps. */
 @media (min-width: 721px) and (min-height: 560px) {
+  .app[data-input='fine'] .sheet {
+    height: min(660px, calc(100vh - var(--bar-height) - var(--bar-bottom) - 40px));
+  }
   .app[data-input='fine'] .sheet > .view {
-    max-height: calc(100vh - var(--bar-height) - var(--bar-bottom) - 42px);
+    height: 100%;
+    max-height: none;
+  }
+  .app[data-input='fine'] .sheet__body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .app[data-input='fine'] .shortcuts {
+    margin-top: auto;
   }
 }
 
@@ -112,9 +135,11 @@
 
 .sheet__title {
   flex: 1;
-  font-size: 1.0625rem;
-  font-weight: 600;
-  letter-spacing: 0.005em;
+  font-family: 'Fraunces Variable', Georgia, serif;
+  font-variation-settings: 'SOFT' 100;
+  font-size: 1.25rem;
+  font-weight: 420;
+  letter-spacing: 0;
 }
 
 .sheet__body {
@@ -139,7 +164,7 @@
   margin: var(--s1) 0 var(--s1);
   font-size: 0.6875rem;
   font-weight: 600;
-  letter-spacing: 0.18em;
+  letter-spacing: var(--label-track);
   text-transform: uppercase;
   color: var(--ink-3);
 }
@@ -203,7 +228,7 @@
 }
 
 .group__value {
-  letter-spacing: 0.06em;
+  letter-spacing: 0;
   text-transform: none;
   font-weight: 500;
   color: var(--ink-2);
@@ -538,7 +563,7 @@
   display: flex;
   align-items: flex-end;
   gap: 0.32em;
-  margin: var(--s3) 0 0;
+  margin: var(--s1) 0 0;
   font-size: 1.75rem;
 }
 .lockup__mark {
@@ -715,8 +740,10 @@
 
 .credit__scene {
   margin-bottom: var(--s2);
-  font-size: 0.9375rem;
-  font-weight: 600;
+  font-family: 'Fraunces Variable', Georgia, serif;
+  font-variation-settings: 'SOFT' 100;
+  font-size: 1rem;
+  font-weight: 450;
 }
 
 .credit__item a {
@@ -746,7 +773,7 @@
   padding-top: 2px;
   font-size: 0.6875rem;
   font-weight: 600;
-  letter-spacing: 0.12em;
+  letter-spacing: var(--label-track);
   text-transform: uppercase;
   color: var(--ink-3);
 }
@@ -790,4 +817,10 @@
 .app[data-input='touch'] .swatch {
   width: 40px;
   height: 40px;
+}
+
+/* Text buttons line up with the column (their padding is for the hit area, not the eye). */
+.group--end > .text-btn,
+.stack > .text-btn {
+  margin-inline-start: -10px;
 }

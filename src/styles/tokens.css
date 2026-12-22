@@ -43,6 +43,9 @@
   --t-fast: 200ms;
   --t-ui: 320ms;
   --t-slow: 400ms;
+  /* One voice for spaced capitals: on the picture, and in panels. */
+  --caps-track: 0.2em;
+  --label-track: 0.14em;
   --t-scene: 1200ms;
 
   --font: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;

@@ -3,9 +3,8 @@ const svg = (body: string) =>
   `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${body}</svg>`;
 
 export const icons = {
-  scenes: svg(
-    '<rect x="3.75" y="5.75" width="16.5" height="12.5" rx="2.5"/><path d="m3.75 15 4.6-4.1a1.5 1.5 0 0 1 2 0l5.4 5"/><path d="m13.5 13.6 1.6-1.4a1.5 1.5 0 0 1 2 0l3.15 2.9"/><circle cx="15.5" cy="9.25" r="1.25"/>',
-  ),
+  // The mark's arched alcove, without its flame: a window onto a place.
+  scenes: svg('<path d="M18 19.25V11a6 6 0 0 0-12 0v8.25h13.5"/>'),
   soundOn: svg(
     '<path d="M4.75 9.75h2.6l4.15-3.6v11.7l-4.15-3.6h-2.6a1 1 0 0 1-1-1v-2.5a1 1 0 0 1 1-1Z"/><path d="M15.25 9.25a4 4 0 0 1 0 5.5"/><path d="M17.9 6.75a7.5 7.5 0 0 1 0 10.5"/>',
   ),

@@ -5,8 +5,10 @@ export interface TimeParts {
   ss: string;
   /** Day period for 12-hour time ("AM"/"PM" or the locale's equivalent), else "". */
   period: string;
-  /** Long date, e.g. "Sunday, December 20". */
+  /** Long date, e.g. "Sunday, December 20" (also what screen readers hear). */
   date: string;
+  /** The date as shown: the comma after the weekday becomes a centred dot. */
+  dateShown: string;
   /** Machine-readable value for <time datetime>. */
   iso: string;
 }
@@ -34,11 +36,20 @@ export function formatTime(d: Date, hour12: boolean, locale?: string): TimeParts
   const hour = parts.find((p) => p.type === 'hour')?.value ?? String(d.getHours());
   const minute = parts.find((p) => p.type === 'minute')?.value ?? pad(d.getMinutes());
   const period = hour12 ? (parts.find((p) => p.type === 'dayPeriod')?.value ?? '') : '';
-  const date = fmt(locale, { weekday: 'long', month: 'long', day: 'numeric' }).format(d);
+  const dateFmt = fmt(locale, { weekday: 'long', month: 'long', day: 'numeric' });
+  const date = dateFmt.format(d);
+  const dp = dateFmt.formatToParts(d);
+  const dateShown = dp
+    .map((p, i) =>
+      p.type === 'literal' && dp[i - 1]?.type === 'weekday' && p.value.includes(',')
+        ? ' · '
+        : p.value,
+    )
+    .join('');
   const iso = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(
     d.getHours(),
   )}:${pad(d.getMinutes())}`;
-  return { hm: `${hour}:${minute}`, ss: pad(d.getSeconds()), period, date, iso };
+  return { hm: `${hour}:${minute}`, ss: pad(d.getSeconds()), period, date, dateShown, iso };
 }
 
 /** Milliseconds until the next whole unit (minute or second) of wall-clock time. */

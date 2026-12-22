@@ -36,7 +36,7 @@
   font-style: normal;
   font-display: swap;
   font-weight: 100 900;
-  src: url('../../node_modules/@fontsource-variable/fraunces/files/fraunces-latin-soft-normal.woff2')
+  src: url('../../node_modules/@fontsource-variable/fraunces/files/fraunces-latin-full-normal.woff2')
     format('woff2-variations');
 }
 @font-face {

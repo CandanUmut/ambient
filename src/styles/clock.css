@@ -8,7 +8,9 @@
   --text: var(--text-color, color-mix(in oklab, var(--ink) 88%, var(--accent)));
   --text-shadow-big:
     0 1px 2px rgb(0 0 0 / 0.16), 0 4px 28px rgb(0 0 0 / 0.3), 0 0 90px rgb(0 0 0 / 0.22);
-  --text-shadow-small: 0 1px 2px rgb(0 0 0 / 0.3), 0 2px 18px rgb(0 0 0 / 0.4);
+  /* A tight contact shadow first: blur alone can't lift small text off fine, bright texture. */
+  --text-shadow-small:
+    0 0 2px rgb(0 0 0 / 0.3), 0 1px 2px rgb(0 0 0 / 0.3), 0 2px 18px rgb(0 0 0 / 0.4);
 }
 @media (min-aspect-ratio: 5/4) {
   /* Landscape: the centred bar never meets a corner block, so it can sit lower. */
@@ -36,7 +38,10 @@
   --face-vs: normal;
   --face-ff: 'ss01' 1, 'cv11' 1;
   --lsb: 0.062;
-  --side-top: 0.42em;
+  /* Measured from the font files: numeral cap top below the line box, and the lift that
+     centres the colon on the figures. */
+  --cap-off: 0.136;
+  --colon-y: -0.107em;
   --track: -0.035em;
   --w-thin: 200;
   --w-light: 300;
@@ -47,7 +52,8 @@
   --face-vs: 'SOFT' 100;
   --face-ff: 'lnum' 1;
   --lsb: 0.045;
-  --side-top: 0.36em;
+  --cap-off: 0.124;
+  --colon-y: -0.12em;
   --track: -0.01em;
   --w-thin: 250;
   --w-light: 340;
@@ -58,7 +64,8 @@
   --face-vs: normal;
   --face-ff: normal;
   --lsb: 0.05;
-  --side-top: 0.4em;
+  --cap-off: 0.148;
+  --colon-y: -0.12em;
   --track: -0.02em;
   --w-thin: 200;
   --w-light: 300;
@@ -69,7 +76,8 @@
   --face-vs: normal;
   --face-ff: 'zero' 0;
   --lsb: 0.09;
-  --side-top: 0.4em;
+  --cap-off: 0.145;
+  --colon-y: -0.101em;
   --track: -0.06em;
   --w-thin: 200;
   --w-light: 300;
@@ -147,14 +155,26 @@
   transition: font-weight 600ms var(--ease);
 }
 
+/* The colon is its own inline-block (so it can breathe), which stops the font's contextual
+   colon alternate; lift it by the measured amount so it sits centred on the figures. */
+.clock__colon {
+  display: inline-block;
+  translate: 0 var(--colon-y);
+}
+.app[data-face='mono'] .clock__colon {
+  margin-inline: -0.12em;
+}
 /* The colon breathes at resting pace: alive, without ticking. Compositor-only. */
 .app[data-breathe='true'] .clock__colon {
-  display: inline-block;
   animation: breathe 4.8s ease-in-out infinite;
 }
 @keyframes breathe {
-  50% {
-    opacity: 0.45;
+  0%,
+  100% {
+    opacity: 1;
+  }
+  45% {
+    opacity: 0.62;
   }
 }
 
@@ -164,9 +184,10 @@
   flex-direction: column;
   justify-content: space-between;
   align-self: stretch;
-  padding-block: var(--side-top) 0.22em;
+  /* Top of AM/PM on the numerals' cap line: their cap offset minus Inter's own (0.136em). */
+  padding-block: calc(var(--cap-off) * var(--clock-size) - 0.136em) 0.22em;
   font-family: var(--font);
-  font-size: max(0.75rem, calc(var(--clock-size) * 0.15));
+  font-size: max(0.75rem, calc(var(--clock-size) * 0.12));
   font-variation-settings: normal;
   letter-spacing: 0;
 }
@@ -177,9 +198,9 @@
 }
 
 .clock__period {
-  font-weight: 450;
-  letter-spacing: 0.1em;
-  opacity: 0.82;
+  font-weight: clamp(380, calc(var(--w-time) + 180), 520);
+  letter-spacing: 0.06em;
+  opacity: 0.72;
 }
 
 .clock__ss {
@@ -192,11 +213,12 @@
 .clock__date {
   margin-top: calc(var(--clock-size) * 0.1);
   font-size: clamp(0.75rem, calc(var(--clock-size) * 0.125), 1.3rem);
-  font-weight: 500;
-  letter-spacing: 0.28em;
+  font-weight: 460;
+  letter-spacing: var(--caps-track);
   /* Balance the trailing tracking when centered. */
-  padding-left: 0.28em;
+  padding-left: var(--caps-track);
   text-transform: uppercase;
+  font-feature-settings: 'case' 1;
   text-shadow: var(--text-shadow-small);
 }
 
@@ -247,8 +269,8 @@
 }
 .weather__cond {
   font-size: clamp(0.75rem, calc(var(--clock-size) * 0.11), 1.125rem);
-  font-weight: 500;
-  letter-spacing: 0.22em;
+  font-weight: 460;
+  letter-spacing: var(--caps-track);
   text-transform: uppercase;
   text-shadow: var(--text-shadow-small);
 }
@@ -307,4 +329,30 @@
 .app.sheet-open:not([data-input='fine']) .weather {
   opacity: 0;
   transition: opacity var(--t-ui) var(--ease);
+}
+
+/* Choosing a scene is about the picture: the text steps back while the picker is open. */
+.app.tray-open .clock-frame,
+.app.tray-open .weather:not([hidden]) {
+  opacity: 0;
+  transition: opacity var(--t-ui) var(--ease);
+}
+
+/* The minute settles: only the digits that changed arrive, like a page settling. */
+.clock__digit {
+  display: inline-block;
+}
+.clock__digit.is-new {
+  animation: settle 900ms var(--ease) both;
+}
+@keyframes settle {
+  from {
+    opacity: 0;
+    translate: 0 0.02em;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .clock__digit.is-new {
+    animation: none;
+  }
 }

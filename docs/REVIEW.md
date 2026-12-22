@@ -113,3 +113,25 @@ Product additions shipped from its list: swipe between scenes, the sleep timer, 
 - **Forest stream:** Pexels 9661896 (I Am Sorin) with Freesound 517913 (enhuber, CC0). The tripod creeps left about 0.14 px/s at 4K (measured), so a linear follow-crop holds the picture still. The over-saturated source grade is softened to natural greens, with a light temporal denoise before the loop is cut. The 1080p cap is raised to 5.2 Mb/s for the foliage and white water (25.8 MB, within budget). The poster falls back to 1280 wide, because dense foliage can't fit 150 KB at 1080p without blocking.
 - **Open sky:** Pexels 10221670 (Tom Fisk), real time, not a timelapse, with Freesound 847257 (Sandy-Ogilvie, CC0). The sun's position and the sky's brightness were measured and are steady from 6 to 54 s, so the 40 s loop (8–48 s) never shows two suns at the seam.
 - **Media QA:** the handle check now compares against the scene's own motion. On fine detail, the head and the handle (identical source frames) differ by encoder noise: 2.0 mean abs on the forest, against 3.1 of normal frame-to-frame motion. A misaligned handle shows a much larger error.
+
+## Design Critic, round 2 (score 7/10 before these fixes)
+
+Full report: [review-design-2.md](review-design-2.md).
+
+| ID  | Finding                                                 | Fix                                                                                                                                     |
+| --- | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| H1  | Fraunces stuck at its 14 pt optical size                | The full variable file with the `opsz` axis: the wordmark, the Serif clock and the names get their display cut                          |
+| H2  | Colon on the baseline, breathing down to grey           | Lift measured from each font file (Inter 0.107 em, Fraunces 0.120, Jost 0.120, Geist Mono 0.101); breathes only to 0.62                 |
+| H3  | The scene picker covers the clock                       | The text steps back while the picker is open                                                                                            |
+| H4  | The weather corner had half the shade                   | The same corner depth as the clock, a tight contact shadow on small text, and a deeper centre shade                                     |
+| M1  | AM/PM above the cap line and heavy                      | Aligned to the numerals' measured cap line per face; weight follows the clock, a step quieter                                           |
+| M2  | Seven spacings for tracked caps; date louder than time  | Two tokens (`--caps-track`, `--label-track`); the date is lighter, with a centred dot after the weekday (screen readers keep the comma) |
+| M3  | The panel header jumps between views; Back slid forward | One panel height on laptops; Back slides from the left                                                                                  |
+| M4  | Names in two voices                                     | Fraunces for names (scene cards, panel titles, credits); Inter for everything functional                                                |
+| M5  | A generic media row                                     | Arched "alcove" cards, a playing dot, keys shown on hover or focus, concentric radii                                                    |
+| M6  | The welcome screen as a landing-page stack              | Sentence-case buttons, one breath (the flame), a stronger centre scrim, a brighter tagline                                              |
+| M7  | Portrait crops lose the subject                         | Per-scene `focus` (Ocean 72 %, Sky 60 %), set per layer                                                                                 |
+| M8  | Text buttons out of line with the column                | Aligned to the column                                                                                                                   |
+| M9  | Copy                                                    | US spelling throughout, a new meta description, "Sleep after", "About Hearth"                                                           |
+
+Signature moments built: **the minute settles** (only the digits that changed fade in), **lighting the room** (the picture rises from near-black on Begin and on waking, and the text arrives last) and **through the alcove** (the mark's arch is the Scenes icon and the shape of every scene card). "Evening light" (ink warming with the hour) is the next step on top of night dimming.

@@ -62,6 +62,31 @@ for (const size of sizes) {
   });
 }
 
+test.describe('bright scenes, other positions', () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+  for (const id of ['forest', 'sky']) {
+    for (const pos of ['top-left', 'center'] as const) {
+      test(`${id} ${pos}`, async ({ page }) => {
+        await page.clock.install({ time: new Date(2026, 11, 20, 21, 41, 0) });
+        await page.clock.resume();
+        await withWeather(page);
+        await seed(page, {
+          visited: true,
+          weatherAsked: true,
+          tempUnit: 'c',
+          scene: id,
+          clockPosition: pos,
+        });
+        await page.goto('./');
+        await videoPlaying(page);
+        await page.evaluate(() => (document.getElementById('app')!.dataset.controls = 'hidden'));
+        await page.waitForTimeout(1500);
+        await page.screenshot({ path: `${OUT}/${id}-laptop-1440-${pos}.jpg`, quality: 82 });
+      });
+    }
+  }
+});
+
 test.describe('panels', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
   test('laptop settings, appearance, weather, about and scene tray', async ({ page }) => {

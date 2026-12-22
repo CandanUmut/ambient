@@ -44,6 +44,8 @@ export class Stage {
     const el = document.createElement('div');
     el.className = 'layer';
     el.style.backgroundImage = `url("${assetUrl(scene.poster)}")`;
+    // Per layer (not on .app), so an outgoing scene keeps its own framing while it fades.
+    if (scene.focus) el.style.setProperty('--focus', scene.focus);
     const player = new LoopPlayer(src, scene.video.loopSeconds, scene.video.handleSeconds);
     el.append(player.el);
     const layer: Layer = { scene, quality, el, player };

@@ -100,6 +100,7 @@
       "tagline": "Waves on the shore",
       "accent": "#86a6c0",
       "textShade": 0.7,
+      "focus": "72% 50%",
       "poster": "media/ocean/poster.webp",
       "video": {
         "loopSeconds": 36.9,
@@ -194,6 +195,7 @@
       "tagline": "Clouds drifting at sunset",
       "accent": "#e8b48c",
       "textShade": 1.2,
+      "focus": "60% 50%",
       "poster": "media/sky/poster.webp",
       "video": {
         "loopSeconds": 40.006633,

@@ -266,6 +266,7 @@ export function startApp(): void {
     if (!asleep) return;
     asleep = false;
     delete app.dataset.asleep;
+    lightRoom();
     audio.setEnabled(settings.sound, 2);
     if (settings.sound) audio.unlock();
     void wakeLock.acquire();
@@ -307,6 +308,7 @@ export function startApp(): void {
   });
   const checkTray = SceneTray.watchOverflow(byId('tray-list'));
   const trayPanel = new Panel(byId('tray'), btnScenes, (open) => {
+    app.classList.toggle('tray-open', open);
     if (open) {
       sheet.close(false);
       requestAnimationFrame(checkTray);
@@ -432,8 +434,18 @@ export function startApp(): void {
   byId('begin').addEventListener('click', () => {
     if (!settings.sound) setSound(true);
   });
+  /** The room lights up: the picture rises from near-black, the text arrives last. */
+  let litTimer = 0;
+  const lightRoom = () => {
+    app.dataset.lighting = '';
+    app.classList.add('is-lit');
+    requestAnimationFrame(() => requestAnimationFrame(() => delete app.dataset.lighting));
+    window.clearTimeout(litTimer);
+    litTimer = window.setTimeout(() => app.classList.remove('is-lit'), 3200);
+  };
   const leaveWelcome = () => {
     if (welcome.hidden) return;
+    lightRoom();
     welcome.classList.add('is-leaving');
     window.setTimeout(() => delete app.dataset.welcome, 400);
     window.setTimeout(() => (welcome.hidden = true), 1000);

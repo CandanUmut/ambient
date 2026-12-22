@@ -99,6 +99,7 @@ export class SettingsView {
     for (const [vid, v] of this.views) {
       v.hidden = vid !== id;
       v.classList.toggle('is-entering', vid === id && id !== prev);
+      if (vid === id) v.dataset.dir = id === 'main' ? 'back' : 'forward';
     }
     this.dialog.setAttribute('aria-labelledby', `${id}-title`);
     this.o.onPreview(id === 'appearance');
@@ -419,7 +420,7 @@ export class SettingsView {
       name: swName,
       value: 'custom',
       class: 'swatch__input',
-      'aria-label': 'Custom colour',
+      'aria-label': 'Custom color',
     });
     custom.addEventListener('input', () => o.onChange({ textColor: custom.value.toLowerCase() }));
     // Arrowing through the swatches only selects; the system picker opens on a click, Enter
@@ -437,7 +438,7 @@ export class SettingsView {
     });
     const customSwatch = h(
       'label',
-      { class: 'swatch swatch--custom', title: 'Custom colour' },
+      { class: 'swatch swatch--custom', title: 'Custom color' },
       customRadio,
       h('span', { class: 'swatch__dot' }),
       custom,
@@ -451,7 +452,7 @@ export class SettingsView {
     });
     const swatches = h(
       'div',
-      { class: 'swatches', role: 'radiogroup', 'aria-label': 'Text colour' },
+      { class: 'swatches', role: 'radiogroup', 'aria-label': 'Text color' },
       ...COLOR_PRESETS.map((c) => {
         const input = h('input', {
           type: 'radio',
@@ -500,8 +501,8 @@ export class SettingsView {
       this.group('Typeface', faces),
       h(
         'section',
-        { class: 'group', 'aria-label': 'Colour' },
-        h('h3', { class: 'group__title group__title--split' }, h('span', {}, 'Colour'), colorTitle),
+        { class: 'group', 'aria-label': 'Color' },
+        h('h3', { class: 'group__title group__title--split' }, h('span', {}, 'Color'), colorTitle),
         swatches,
       ),
       this.group(
@@ -659,7 +660,7 @@ export class SettingsView {
       h(
         'p',
         { class: 'note' },
-        'Your location stays on this device, rounded to about a kilometre. Weather from Open-Meteo, refreshed every 30 minutes.',
+        'Your location stays on this device, rounded to about a kilometer. Weather from Open-Meteo, refreshed every 30 minutes.',
       ),
     );
   }
@@ -744,7 +745,7 @@ export class SettingsView {
         h(
           'div',
           { class: 'row' },
-          h('span', { class: 'row__label', id: sleepLabelId }, 'Sleep timer (min)'),
+          h('span', { class: 'row__label', id: sleepLabelId }, 'Sleep after (min)'),
           sleepSeg,
         ),
         sleepLeft,
@@ -844,7 +845,7 @@ export class SettingsView {
 
     return this.view(
       'about',
-      'About',
+      'About Hearth',
       h(
         'div',
         { class: 'lockup' },

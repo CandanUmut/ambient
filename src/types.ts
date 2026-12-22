@@ -48,6 +48,8 @@ export interface Scene {
   accent: string;
   /** Strength of the soft shade behind on-screen text (1 = normal; brighter scenes need more). */
   textShade: number;
+  /** Where the subject is, for narrow (portrait) crops, e.g. "75% 50%". Default: centre. */
+  focus?: string;
   poster: string;
   video: SceneVideo;
   audio: SceneAudio;

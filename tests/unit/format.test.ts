@@ -25,6 +25,11 @@ describe('formatTime', () => {
 
   it('formats the date in long form', () => {
     expect(formatTime(d, true, 'en-US').date).toBe('Sunday, December 20');
+    expect(formatTime(d, true, 'en-US').dateShown).toBe('Sunday · December 20');
+    // Locales without a comma after the weekday are left as they are.
+    expect(formatTime(d, true, 'de-DE').dateShown).toBe(
+      formatTime(d, true, 'de-DE').date.replace(', ', ' · '),
+    );
   });
 
   it('gives a machine-readable datetime', () => {

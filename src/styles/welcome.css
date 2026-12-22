@@ -1,5 +1,5 @@
-/* First visit: the mark draws itself, the flame lights, the name rises, then "Tap to begin"
-   breathes. The whole screen is the button. Gradients only, so it costs nothing over video. */
+/* First visit: the mark draws itself, the flame lights and breathes, the name rises, then the
+   two ways in. Leaving it lights the room (see stage.css). Gradients only: nothing over video. */
 .welcome {
   position: absolute;
   inset: 0;
@@ -9,11 +9,11 @@
   padding: 24px;
   text-align: center;
   background:
-    radial-gradient(60% 50% at 50% 46%, rgb(10 8 6 / 0.3), transparent 70%),
+    radial-gradient(44% 38% at 50% 50%, rgb(10 8 6 / 0.5), transparent 72%),
     linear-gradient(rgb(10 8 6 / 0.42), rgb(10 8 6 / 0.62));
   transition:
-    opacity 900ms var(--ease),
-    visibility 0s 900ms;
+    opacity 600ms var(--ease),
+    visibility 0s 600ms;
 }
 
 .welcome.is-leaving {
@@ -74,7 +74,7 @@
   max-width: 30ch;
   font-size: clamp(0.875rem, 2vmin, 1rem);
   line-height: 1.5;
-  color: var(--ink-2);
+  color: rgb(242 237 230 / 0.84);
   opacity: 0.01;
   animation: hearth-rise 1200ms var(--ease) 2300ms forwards;
 }
@@ -88,20 +88,18 @@
 }
 .welcome__begin {
   height: 44px;
-  padding: 0 22px 0 calc(22px + 0.3em);
+  padding: 0 24px;
   border: 0;
   border-radius: 999px;
-  background: rgb(255 244 232 / 0.07);
+  background: rgb(255 244 232 / 0.09);
   box-shadow: inset 0 0 0 1px var(--hairline);
-  font-size: 0.75rem;
-  font-weight: 550;
-  letter-spacing: 0.3em;
-  text-transform: uppercase;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  letter-spacing: 0.005em;
   color: var(--ink);
   opacity: 0;
-  animation:
-    hearth-rise 1000ms var(--ease) 3000ms forwards,
-    hearth-pulse 4.8s ease-in-out 4000ms infinite;
+  /* The flame is the breath; the button simply arrives. */
+  animation: hearth-rise 1000ms var(--ease) 3000ms forwards;
   transition: background-color var(--t-fast) var(--ease);
 }
 

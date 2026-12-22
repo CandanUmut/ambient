@@ -22,6 +22,8 @@ export class Clock {
   private readonly period: HTMLElement;
   private readonly date: HTMLElement;
   private last = '';
+  /** The last rendered "h:mm", so a new minute can animate only the digits that changed. */
+  private lastHm = '';
 
   constructor(
     private readonly root: HTMLElement,
@@ -59,6 +61,7 @@ export class Clock {
   setOptions(opts: ClockOptions): void {
     this.opts = { ...opts };
     this.last = '';
+    this.lastHm = '';
     this.resync();
   }
 
@@ -77,13 +80,25 @@ export class Clock {
     const key = `${t.hm}|${this.opts.seconds ? t.ss : ''}|${t.period}|${t.date}|${this.opts.date}`;
     if (key === this.last) return;
     this.last = key;
-    // Split "9:41" so the separator can breathe on its own (CSS, compositor-only).
+    // Split "9:41" so the separator can breathe on its own (CSS, compositor-only), and wrap
+    // only the digits that changed since the last minute so they can settle in.
+    const prev = this.lastHm;
+    this.lastHm = t.hm;
+    const animate = !!prev && prev.length === t.hm.length && prev !== t.hm;
+    const run = (text: string, offset: number): (string | HTMLElement)[] =>
+      [...text].map((ch, i) => {
+        if (!animate || prev[offset + i] === ch) return ch;
+        const s = document.createElement('span');
+        s.className = 'clock__digit is-new';
+        s.textContent = ch;
+        return s;
+      });
     const m = /^(\d+)(\D)(\d+)$/.exec(t.hm);
     if (m) {
       const colon = document.createElement('span');
       colon.className = 'clock__colon';
       colon.textContent = m[2]!;
-      this.hm.replaceChildren(m[1]!, colon, m[3]!);
+      this.hm.replaceChildren(...run(m[1]!, 0), colon, ...run(m[3]!, m[1]!.length + m[2]!.length));
     } else {
       this.hm.textContent = t.hm;
     }
@@ -91,7 +106,7 @@ export class Clock {
     this.ss.hidden = !this.opts.seconds;
     this.period.textContent = t.period;
     this.period.hidden = !t.period;
-    this.date.textContent = t.date;
+    this.date.textContent = t.dateShown;
     this.date.hidden = !this.opts.date;
     this.time.dateTime = t.iso;
     this.root.setAttribute(
