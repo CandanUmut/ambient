@@ -8,8 +8,8 @@ once, and leave it running.
 
 ![Hearth – fireplace scene on a laptop](docs/screenshots/fireplace-laptop-1440.jpg)
 
-- **Scenes:** Fireside · Rain on glass · Ocean at dusk · Forest stream · Open sky. Seamless video loops with matching
-  ambient sound that loops gaplessly.
+- **Scenes:** Fireside · Rain on glass · Ocean at dusk · Forest stream · Open sky · Snowfall. Seamless video loops with matching
+  ambient sound that loops gaplessly (Snowfall, nearly silent in life, has quiet piano instead).
 - **Simple by default, yours if you want:** show the clock, the date and the weather, or any mix,
   down to the picture alone. Choose from four typefaces (Modern, Serif, Geometric, Mono), six colours or
   your own, three weights and three sizes, 12h/24h, seconds, and a slowly breathing colon.
@@ -76,10 +76,12 @@ GitHub Pages (`.github/workflows/ci.yml`). Pull requests run the same checks.
 ## Adding a scene
 
 1. Put the raw video and sound in `assets-raw/<scene-id>/` (git-ignored). Use footage that is
-   ≥ 1080p and shot on a tripod, and sound that is ≥ 1 minute with no voices or music. Both need a
+   ≥ 1080p and shot on a tripod, and sound that is ≥ 1 minute with no voices or music (Snowfall's quiet
+   piano is the one exception). Both need a
    license that allows free use and redistribution, such as CC0, CC BY, or the Pexels or Mixkit licenses.
 2. Create `scripts/recipes/<scene-id>.env`, copying an existing one. Set the source files, the
-   start offsets and the loop and crossfade lengths, plus an optional grade or crop.
+   start offsets and the loop and crossfade lengths, plus an optional grade or crop, or a second
+   clip filmed against black to layer over the picture (`VIDEO_LAYER_SRC`, see `snow.env`).
 3. Run `bash scripts/process-media.sh <scene-id>`. It writes `public/media/<scene-id>/` with the
    1080p and 720p videos, the poster, and AAC and Opus audio, and prints the loop values.
 4. Run `python -I scripts/media_qa.py <scene-id>`. It checks the loop seams, loudness and size budgets.

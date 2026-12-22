@@ -35,7 +35,7 @@ process_scene() {
 
   # Defaults; recipes override.
   local VIDEO_SRC="" VIDEO_START=0 VIDEO_LOOP=40 VIDEO_XFADE=3 VIDEO_HANDLE=1 VIDEO_FPS=""
-  local VIDEO_GRADE="null" VIDEO_CROP="" VIDEO_PRE="" VIDEO_STABILIZE=0 CRF_1080=21 CRF_720=22 MAXRATE_1080=4.5M
+  local VIDEO_GRADE="null" VIDEO_CROP="" VIDEO_PRE="" VIDEO_LAYER_SRC="" VIDEO_LAYER="" VIDEO_LAYER_STARTS="0" VIDEO_STABILIZE=0 CRF_1080=21 CRF_720=22 MAXRATE_1080=4.5M
   local AUDIO_SRC="" AUDIO_START=0 AUDIO_LOOP=90 AUDIO_XFADE=4 AUDIO_HANDLE=0.5 AUDIO_FILTER="anull"
   # shellcheck disable=SC1090
   source "$recipe"
@@ -62,6 +62,21 @@ process_scene() {
   local xdur
   xdur=$(calc "$XF / $fpsn")
 
+  # VIDEO_LAYER_SRC: a second clip filmed against black (e.g. falling snow), added to the picture as
+  # light ("screen") after VIDEO_PRE and before the loop is cut, so both share one seam.
+  # It is opened once per start time in VIDEO_LAYER_STARTS, as inputs [1:v], [2:v] …, so several
+  # depths can be built from different moments without holding seconds of video in memory.
+  # VIDEO_LAYER is the graph that combines them; it ends at 1920x1080, at least as long as the loop.
+  local layer_in=() layer_graph="[base]null[seg];"
+  if [[ -n "$VIDEO_LAYER_SRC" ]]; then
+    [[ -f "$RAW/$VIDEO_LAYER_SRC" ]] || { echo "missing $RAW/$VIDEO_LAYER_SRC" >&2; exit 1; }
+    local at
+    for at in $VIDEO_LAYER_STARTS; do layer_in+=(-ss "$at" -i "$RAW/$VIDEO_LAYER_SRC"); done
+    layer_graph="$VIDEO_LAYER,setsar=1,format=gbrp10le[layer];
+    [base]format=gbrp10le[under];
+    [under][layer]blend=all_mode=screen:shortest=1,format=yuv420p10le,trim=end_frame=$seg_frames,setpts=PTS-STARTPTS[seg];"
+  fi
+
   # Optional: lock a slightly swaying camera in place (vidstab "tripod" mode, two passes).
   local stab=""
   if [[ "$VIDEO_STABILIZE" == "1" ]]; then
@@ -74,9 +89,11 @@ process_scene() {
   # S = source[start, start + L + X). Loop = S[X, L) ++ xfade(S[L, L+X) → S[0, X)). File = loop ++ S[X, X+H).
   # Blending happens at 10-bit: 8-bit xfade truncates and darkens the crossfade by ~1 level,
   # which shows as a faint step on near-static scenes such as rain on glass.
-  (cd "$w" && "${FF[@]}" -ss "$VIDEO_START" -i "$src" -an -filter_complex "
+  (cd "$w" && "${FF[@]}" -ss "$VIDEO_START" -i "$src" "${layer_in[@]}" -an -filter_complex "
     [0:v]fps=$fps,${stab}${crop}scale=1920:1080:force_original_aspect_ratio=increase:flags=lanczos,crop=1920:1080,
-         setsar=1,format=yuv420p10le,trim=end_frame=$seg_frames,setpts=PTS-STARTPTS${VIDEO_PRE:+,$VIDEO_PRE},split=4[a][b][c][d];
+         setsar=1,format=yuv420p10le,trim=end_frame=$seg_frames,setpts=PTS-STARTPTS${VIDEO_PRE:+,$VIDEO_PRE}[base];
+    $layer_graph
+    [seg]split=4[a][b][c][d];
     [a]trim=start_frame=$XF:end_frame=$LF,setpts=PTS-STARTPTS[main];
     [b]trim=start_frame=$LF:end_frame=$seg_frames,setpts=PTS-STARTPTS[tail];
     [c]trim=start_frame=0:end_frame=$XF,setpts=PTS-STARTPTS[head];
@@ -127,13 +144,17 @@ process_scene() {
 
   log "$id: audio loop (${AUDIO_LOOP}s, ${AUDIO_XFADE}s equal-power crossfade)"
   # Same layout as video: loop = S[X, L) ++ acrossfade(S[L, L+X) → S[0, X)).
+  # Written as two fades and a sum: ffmpeg 6's acrossfade returns nothing when both inputs are
+  # exactly as long as the overlap, which silently drops the blend.
   "${FF[@]}" -ss "$AUDIO_START" -i "$asrc" -vn -filter_complex "
     [0:a]aresample=$SR:resampler=soxr,aformat=sample_fmts=fltp:channel_layouts=stereo,
          atrim=end_sample=$seg,asetpts=PTS-STARTPTS,adeclick,highpass=f=30,$AUDIO_FILTER,asplit=3[a][b][c];
     [a]atrim=start_sample=$AX:end_sample=$AL,asetpts=PTS-STARTPTS[main];
     [b]atrim=start_sample=$AL:end_sample=$seg,asetpts=PTS-STARTPTS[tail];
     [c]atrim=start_sample=0:end_sample=$AX,asetpts=PTS-STARTPTS[head];
-    [tail][head]acrossfade=ns=$AX:c1=qsin:c2=qsin[blend];
+    [tail]afade=t=out:ns=$AX:curve=qsin[out_];
+    [head]afade=t=in:ns=$AX:curve=qsin[in_];
+    [out_][in_]amix=inputs=2:normalize=0[blend];
     [main][blend]concat=n=2:v=0:a=1[out]" \
     -map '[out]' -c:a pcm_f32le "$w/loop.wav"
 
