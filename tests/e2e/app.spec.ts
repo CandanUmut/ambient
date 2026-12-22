@@ -158,6 +158,25 @@ test.describe('Hearth', () => {
     await expect(page.locator('#app')).toHaveAttribute('data-show-clock', 'true');
   });
 
+  test('a second sound can be blended under the scene', async ({ page }) => {
+    await trackAudio(page);
+    await seed(page, { visited: true, weather: false, sound: true });
+    await page.goto('./');
+    await page.mouse.click(640, 300); // gesture: the scene's own sound starts
+    const blendRequest = page.waitForRequest((r) => /\/media\/rain\/audio\./.test(r.url()));
+    await page.locator('#btn-settings').click();
+    const sheet = page.locator('#settings');
+    await sheet.getByRole('button', { name: /^Playback/ }).click();
+    // The scene's own sound is not offered.
+    await expect(sheet.getByRole('radio', { name: 'Fire' })).toBeHidden();
+    await sheet.getByRole('radio', { name: 'Rain' }).check({ force: true });
+    await blendRequest;
+    await expect(sheet.getByRole('slider', { name: 'Blend level' })).toBeVisible();
+    await expect
+      .poll(async () => JSON.parse((await page.evaluate(() => localStorage.getItem('hearth:v1')))!))
+      .toMatchObject({ blend: 'rain' });
+  });
+
   test('sound toggle starts Web Audio and remembers the choice', async ({ page }) => {
     await trackAudio(page);
     await seed(page, { visited: true });

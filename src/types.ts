@@ -50,6 +50,8 @@ export interface Scene {
   textShade: number;
   /** Where the subject is, for narrow (portrait) crops, e.g. "75% 50%". Default: centre. */
   focus?: string;
+  /** One word for the scene's sound, for the sound blend (e.g. "Rain"). */
+  sound: string;
   poster: string;
   video: SceneVideo;
   audio: SceneAudio;
@@ -94,4 +96,8 @@ export interface Settings {
   nightDim: boolean;
   /** Show a still frame instead of moving video (reduced motion); sound keeps playing. */
   still: boolean;
+  /** Id of a scene whose sound is blended under the current one ('' for none). */
+  blend: string;
+  /** Level of the blended sound, 0.1–1. */
+  blendLevel: number;
 }

@@ -100,6 +100,11 @@ export function startApp(): void {
     // Dark text (Charcoal or a dark custom colour) flips shadows and shade to a light halo.
     d.ink = custom && luminance(settings.textColor) < 0.3 ? 'dark' : 'light';
   };
+  /** The blended sound: any other scene's sound, under the current one. */
+  function applyBlend(): void {
+    const other = settings.blend && settings.blend !== scene.id ? settings.blend : '';
+    audio.setLayer(scenes.find((s) => s.id === other) ?? null, settings.blendLevel);
+  }
   const applyScene = () => {
     document.documentElement.style.setProperty('--accent', scene.accent);
     app.style.setProperty('--text-shade', String(scene.textShade));
@@ -291,6 +296,7 @@ export function startApp(): void {
   const settingsView = new SettingsView(byId('settings'), {
     sleep: { set: (m) => setSleep(m), endsAt: () => sleepEnd },
     onShowText: () => toggleText(),
+    sceneId: () => scene.id,
     nightFloor: () => (settings.nightDim && isNight() ? NIGHT_DIM : null),
     scenes,
     wakeLockSupported: wakeLock.supported,
@@ -351,6 +357,7 @@ export function startApp(): void {
     if ('hour12' in patch || 'seconds' in patch || 'date' in patch) clock.setOptions(settings);
     if ('quality' in patch && quality() !== prevQuality) stage.show(scene, quality());
     if ('still' in patch) stage.setStill(settings.still);
+    if ('blend' in patch || 'blendLevel' in patch) applyBlend();
     if ('nightDim' in patch) followDay();
     if ('tempUnit' in patch || 'weatherCondition' in patch) renderWeather();
     if ('weather' in patch) {
@@ -381,6 +388,8 @@ export function startApp(): void {
     applyScene();
     stage.show(next, quality());
     audio.setScene(next, 2);
+    applyBlend();
+    settingsView.update(settings);
     tray.setActive(next.id);
     showTitle(next);
     announce(next.name);
@@ -665,6 +674,7 @@ export function startApp(): void {
   // first tap (begin) instead.
   void wakeLock.acquire();
   audio.setScene(scene, 0);
+  applyBlend();
   audio.setVolume(settings.volume);
   audio.setEnabled(settings.sound, 0);
   clock.start();

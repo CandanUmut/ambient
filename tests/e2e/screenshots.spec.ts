@@ -106,6 +106,7 @@ test.describe('panels', () => {
     for (const [name, file] of [
       ['Appearance', 'appearance'],
       ['Weather', 'weather'],
+      ['Playback', 'playback'],
       ['About Hearth', 'about'],
     ] as const) {
       await sheet.getByRole('button', { name: new RegExp(`^${name}`) }).click();

@@ -19,6 +19,7 @@ export function validateScene(s: unknown, index: number): Scene {
   if (!/^[a-z0-9-]+$/.test(o.id as string)) fail('"id" must be kebab-case');
   str('name');
   str('tagline');
+  str('sound');
   if (!HEX.test(str('accent'))) fail('"accent" must be a #rrggbb color');
   num('textShade', o.textShade, 0);
   if (o.focus !== undefined && !/^\d{1,3}% \d{1,3}%$/.test(String(o.focus)))

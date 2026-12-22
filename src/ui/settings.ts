@@ -21,6 +21,8 @@ export interface SettingsViewOptions {
   onPreview: (on: boolean) => void;
   /** The night floor for Dim, when following the time of day puts it in effect (else null). */
   nightFloor: () => number | null;
+  /** The scene on screen (settings.scene may still be empty on a first visit). */
+  sceneId: () => string;
   /** Brings the text back from picture only (what was showing before). */
   onShowText: () => void;
   /** Sleep timer (this session only): minutes, or 0 to cancel. Returns the end time or null. */
@@ -761,6 +763,7 @@ export class SettingsView {
     return this.view(
       'playback',
       'Playback',
+      this.buildBlend(),
       this.group(
         null,
         h(
@@ -819,6 +822,70 @@ export class SettingsView {
             ),
       ),
       keys,
+    );
+  }
+
+  /** Sound blend: any other scene's sound under the current one (rain under the fire…). */
+  private buildBlend(): HTMLElement {
+    const o = this.o;
+    const name = `blend-${++uid}`;
+    const inputs: HTMLInputElement[] = [];
+    const chip = (value: string, label: string) => {
+      const input = h('input', { type: 'radio', name, value });
+      input.addEventListener('change', () => input.checked && o.onChange({ blend: value }));
+      inputs.push(input);
+      return h(
+        'label',
+        { class: 'chip' },
+        input,
+        h('span', {}, h('span', { class: 'chip__check', html: icons.check }), label),
+      );
+    };
+    const out = h('output', { class: 'row__value', 'aria-hidden': 'true' });
+    const level = h('input', {
+      type: 'range',
+      class: 'range',
+      min: 10,
+      max: 100,
+      step: 5,
+      'aria-label': 'Blend level',
+    });
+    level.addEventListener('input', () => {
+      out.textContent = `${level.value}%`;
+      o.onChange({ blendLevel: Number(level.value) / 100 });
+    });
+    const levelRow = this.row('Level', h('div', { class: 'row__range' }, level, out));
+    this.sync.push((s) => {
+      // The scene's own sound is already playing, so it isn't offered as a blend.
+      const current = o.sceneId();
+      const active = s.blend && s.blend !== current ? s.blend : '';
+      for (const i of inputs) {
+        i.checked = i.value === active;
+        const own = i.value !== '' && i.value === current;
+        i.disabled = own;
+        i.closest('.chip')?.toggleAttribute('hidden', own);
+      }
+      levelRow.hidden = !active;
+      const pct = Math.round(s.blendLevel * 100);
+      level.value = String(pct);
+      level.setAttribute('aria-valuetext', `${pct} percent`);
+      out.textContent = `${pct}%`;
+      paintRange(level);
+    });
+    return this.group(
+      'Blend in a sound',
+      h(
+        'div',
+        { class: 'chips', role: 'radiogroup', 'aria-label': 'Blend in a sound' },
+        chip('', 'None'),
+        ...o.scenes.map((sc) => chip(sc.id, sc.sound)),
+      ),
+      levelRow,
+      h(
+        'p',
+        { class: 'note' },
+        'Plays quietly under the scene’s own sound, like rain on the fire.',
+      ),
     );
   }
 

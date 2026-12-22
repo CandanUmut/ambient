@@ -15,6 +15,11 @@ once, and leave it running.
   your own, three weights and three sizes, 12h/24h, seconds, and a slowly breathing colon.
 - **Weather:** the current temperature and conditions in a corner, from Open-Meteo. It asks for
   your location once, or you can pick a city instead.
+- **Sound to taste:** blend a second sound under the scene's own (rain on the fire, wind over
+  the sea), with its own level.
+- **Follows the day:** the text warms in the evening and cools at dawn, and the picture dims late at
+  night. A sleep timer fades sound and light, and a still-picture option suits those who prefer
+  less motion.
 - **Gentle on screens:** burn-in protection moves the text a few pixels every 5 minutes, and a
   soft shade keeps it readable on bright scenes.
 - **Made to run for hours:** hardware-decoded H.264, no per-frame JavaScript, no WebGL, and the

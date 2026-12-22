@@ -82,6 +82,11 @@ export class AudioEngine {
   private visible = document.visibilityState === 'visible';
   private volume = 0.7;
   private scene: Scene | null = null;
+  /** A second sound blended under the scene's own (e.g. rain under the fire), or null. */
+  private layerScene: Scene | null = null;
+  private layerLevel = 0.4;
+  private layer: Voice | null = null;
+  private layerGen = 0;
   private generation = 0;
   private offTimer = 0;
   private readonly opus = preferOpus();
@@ -138,6 +143,61 @@ export class AudioEngine {
     if (this.enabled && this.ctx) void this.start(scene, crossfadeSeconds);
   }
 
+  /** Blends another scene's sound under the current one, at `level` (0–1); null removes it. */
+  setLayer(scene: Scene | null, level: number): void {
+    const changed = scene?.id !== this.layerScene?.id;
+    this.layerScene = scene;
+    this.layerLevel = level;
+    if (!this.ctx) return;
+    if (this.layer && (changed || !scene)) {
+      this.fadeOut(this.layer, 1.5);
+      this.layer = null;
+    }
+    if (!scene) return;
+    if (this.layer) {
+      rampTo(this.layer.gain.gain, this.ctx, this.layerGain(scene), 0.3);
+    } else if (this.enabled) {
+      void this.startLayer(scene);
+    }
+  }
+
+  private layerGain(scene: Scene): number {
+    return dbToGain(scene.audio.gainDb) * this.layerLevel;
+  }
+
+  private async startLayer(scene: Scene): Promise<void> {
+    const gen = ++this.layerGen;
+    let buffer: AudioBuffer;
+    try {
+      buffer = await this.load(scene);
+    } catch {
+      return;
+    }
+    if (gen !== this.layerGen || !this.ctx || !this.master || !this.enabled) return;
+    if (this.layerScene?.id !== scene.id || this.layer?.sceneId === scene.id) return;
+    this.layer = this.voiceFor(scene, buffer, this.layerGain(scene), 2.5);
+  }
+
+  /** A looping voice between two points one loop apart inside the handles (PLAN.md §1). */
+  private voiceFor(scene: Scene, buffer: AudioBuffer, target: number, fade: number): Voice {
+    const ctx = this.ctx!;
+    const { loopSeconds, handleSeconds } = scene.audio;
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.loop = true;
+    const loopEnd = Math.min(handleSeconds + loopSeconds, buffer.duration);
+    const loopStart = Math.max(0, loopEnd - loopSeconds);
+    source.loopStart = loopStart;
+    source.loopEnd = loopEnd;
+    const gain = ctx.createGain();
+    gain.gain.value = 0;
+    source.connect(gain).connect(this.master!);
+    // Start somewhere inside the loop so a scene doesn't always open on the same second.
+    source.start(ctx.currentTime + 0.02, loopStart + Math.random() * loopSeconds * 0.5);
+    rampTo(gain.gain, ctx, target, Math.max(fade, 0.05));
+    return { sceneId: scene.id, source, gain };
+  }
+
   /** Page hidden: silence immediately and suspend the context. */
   suspend(): void {
     this.visible = false;
@@ -159,6 +219,9 @@ export class AudioEngine {
     if (!ctx) return;
     if (this.enabled && this.visible) {
       if (this.scene && this.voice?.sceneId !== this.scene.id) void this.start(this.scene, 0);
+      if (this.layerScene && this.layer?.sceneId !== this.layerScene.id) {
+        void this.startLayer(this.layerScene);
+      }
       ctx.resume().then(
         () => {
           if (this.enabled && this.visible) this.applyMaster(fadeIn);
@@ -222,25 +285,8 @@ export class AudioEngine {
     if (gen !== this.generation || !this.ctx || !this.master || !this.enabled) return;
     if (this.voice?.sceneId === scene.id) return;
 
-    const ctx = this.ctx;
-    const { loopSeconds, handleSeconds, gainDb } = scene.audio;
-    const source = ctx.createBufferSource();
-    source.buffer = buffer;
-    source.loop = true;
-    // Loop between two points one loop-length apart inside the handles (PLAN.md §1).
-    const loopEnd = Math.min(handleSeconds + loopSeconds, buffer.duration);
-    const loopStart = Math.max(0, loopEnd - loopSeconds);
-    source.loopStart = loopStart;
-    source.loopEnd = loopEnd;
-    const gain = ctx.createGain();
-    gain.gain.value = 0;
-    source.connect(gain).connect(this.master);
-    // Start somewhere inside the loop so a scene doesn't always open on the same second.
-    source.start(ctx.currentTime + 0.02, loopStart + Math.random() * loopSeconds * 0.5);
-    rampTo(gain.gain, ctx, dbToGain(gainDb), Math.max(crossfade, 0.05));
-
     const old = this.voice;
-    this.voice = { sceneId: scene.id, source, gain };
+    this.voice = this.voiceFor(scene, buffer, dbToGain(scene.audio.gainDb), crossfade);
     if (old) this.fadeOut(old, Math.max(crossfade, 0.05));
     this.release();
   }
@@ -267,13 +313,15 @@ export class AudioEngine {
   private release(): void {
     const keep = new Set<string>();
     if (this.voice) keep.add(this.voice.sceneId);
+    if (this.layer) keep.add(this.layer.sceneId);
     for (const v of this.fading) keep.add(v.sceneId);
     if (this.scene && this.enabled) keep.add(this.scene.id);
+    if (this.layerScene && this.enabled) keep.add(this.layerScene.id);
     for (const id of [...this.buffers.keys()]) if (!keep.has(id)) this.buffers.delete(id);
   }
 
   private stopAll(): void {
-    for (const v of [this.voice, ...this.fading]) {
+    for (const v of [this.voice, this.layer, ...this.fading]) {
       if (!v) continue;
       v.source.onended = null;
       try {
@@ -285,6 +333,7 @@ export class AudioEngine {
       v.gain.disconnect();
     }
     this.voice = null;
+    this.layer = null;
     this.fading.clear();
     this.buffers.clear();
   }

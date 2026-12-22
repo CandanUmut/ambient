@@ -35,6 +35,8 @@ export const DEFAULTS: Readonly<Settings> = Object.freeze({
   shortcuts: true,
   nightDim: true,
   still: false,
+  blend: '',
+  blendLevel: 0.4,
 });
 
 const oneOf =
@@ -74,6 +76,8 @@ const validators: { [K in keyof Settings]: (v: unknown) => v is Settings[K] } = 
   shortcuts: isBool,
   nightDim: isBool,
   still: isBool,
+  blend: (v: unknown): v is string => typeof v === 'string' && /^[a-z0-9-]*$/.test(v),
+  blendLevel: inRange(0.1, 1),
 };
 
 /** Merges untrusted stored data over the defaults, field by field. */
