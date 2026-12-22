@@ -114,6 +114,49 @@ test.describe('Hearth', () => {
     await expect(page.locator('#app')).not.toHaveAttribute('data-asleep', '');
   });
 
+  test('still picture holds the frame; night dimming dims after 10 PM', async ({ page }) => {
+    await page.clock.install({ time: new Date(2026, 11, 20, 23, 30, 0) });
+    await seed(page, { visited: true, weather: false, still: true, nightDim: true, dim: 0.1 });
+    await page.goto('./');
+    await page.waitForTimeout(1500);
+    const paused = await page.evaluate(() =>
+      [...document.querySelectorAll('video')].every((v) => v.paused),
+    );
+    expect(paused).toBe(true);
+    const dim = await page.evaluate(() =>
+      getComputedStyle(document.getElementById('app')!).getPropertyValue('--dim').trim(),
+    );
+    expect(Number(dim)).toBeCloseTo(0.6);
+  });
+
+  test('press and hold on the picture hides and brings back the text (touch)', async ({ page }) => {
+    await seed(page, { visited: true, weather: false });
+    await page.goto('./');
+    const hold = () =>
+      page.evaluate(
+        () =>
+          new Promise<void>((done) => {
+            const t = document.querySelector('.clock-frame')!;
+            const o = {
+              bubbles: true,
+              pointerId: 9,
+              pointerType: 'touch',
+              clientX: 600,
+              clientY: 300,
+            };
+            t.dispatchEvent(new PointerEvent('pointerdown', o));
+            window.setTimeout(() => {
+              t.dispatchEvent(new PointerEvent('pointerup', o));
+              done();
+            }, 750);
+          }),
+      );
+    await hold();
+    await expect(page.locator('#app')).toHaveAttribute('data-show-clock', 'false');
+    await hold();
+    await expect(page.locator('#app')).toHaveAttribute('data-show-clock', 'true');
+  });
+
   test('sound toggle starts Web Audio and remembers the choice', async ({ page }) => {
     await trackAudio(page);
     await seed(page, { visited: true });

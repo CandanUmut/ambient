@@ -764,6 +764,26 @@ export class SettingsView {
           'Auto picks 1080p on large screens and 720p on smaller ones or with Data Saver on.',
         ),
         this.toggle(
+          'Dim at night',
+          (s) => s.nightDim,
+          (on) => ({ nightDim: on }),
+        ),
+        h(
+          'p',
+          { class: 'note' },
+          'From 10 PM to 7 AM the picture dims to at least 60 %, and brightens again in the morning.',
+        ),
+        this.toggle(
+          'Still picture',
+          (s) => s.still,
+          (on) => ({ still: on }),
+        ),
+        h(
+          'p',
+          { class: 'note' },
+          'Holds the picture on one frame, for less motion. The sound keeps playing.',
+        ),
+        this.toggle(
           'Always show controls',
           (s) => s.keepControls,
           (on) => ({ keepControls: on }),

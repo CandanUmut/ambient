@@ -33,6 +33,8 @@ export const DEFAULTS: Readonly<Settings> = Object.freeze({
   weatherCondition: true,
   keepControls: false,
   shortcuts: true,
+  nightDim: false,
+  still: false,
 });
 
 const oneOf =
@@ -70,6 +72,8 @@ const validators: { [K in keyof Settings]: (v: unknown) => v is Settings[K] } = 
   weatherCondition: isBool,
   keepControls: isBool,
   shortcuts: isBool,
+  nightDim: isBool,
+  still: isBool,
 };
 
 /** Merges untrusted stored data over the defaults, field by field. */

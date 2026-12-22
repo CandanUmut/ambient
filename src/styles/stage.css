@@ -177,6 +177,14 @@
   transition: opacity var(--t-slow) var(--ease);
 }
 
+/* Night dimming arrives and leaves slowly, like the light in a room. */
+.app[data-night] .dim {
+  transition: opacity 90s var(--ease-inout);
+}
+.app.sheet-open .dim {
+  transition: opacity var(--t-slow) var(--ease);
+}
+
 /* Sleep timer ran out: a very slow fade almost to black (any tap brings it back). */
 .app[data-asleep] .dim {
   opacity: 0.88;

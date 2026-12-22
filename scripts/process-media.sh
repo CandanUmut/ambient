@@ -35,7 +35,7 @@ process_scene() {
 
   # Defaults; recipes override.
   local VIDEO_SRC="" VIDEO_START=0 VIDEO_LOOP=40 VIDEO_XFADE=3 VIDEO_HANDLE=1 VIDEO_FPS=""
-  local VIDEO_GRADE="null" VIDEO_CROP="" VIDEO_STABILIZE=0 CRF_1080=21 CRF_720=22 MAXRATE_1080=4.5M
+  local VIDEO_GRADE="null" VIDEO_CROP="" VIDEO_PRE="" VIDEO_STABILIZE=0 CRF_1080=21 CRF_720=22 MAXRATE_1080=4.5M
   local AUDIO_SRC="" AUDIO_START=0 AUDIO_LOOP=90 AUDIO_XFADE=4 AUDIO_HANDLE=0.5 AUDIO_FILTER="anull"
   # shellcheck disable=SC1090
   source "$recipe"
@@ -57,6 +57,8 @@ process_scene() {
   HF=$(awk "BEGIN { printf \"%d\", $VIDEO_HANDLE * $fpsn + 0.5 }")
   local seg_frames=$((LF + XF))
   local crop="${VIDEO_CROP:+$VIDEO_CROP,}"
+  # VIDEO_PRE: filters at 10-bit on the source segment before it is cut (t = seconds from VIDEO_START),
+  # e.g. a geq that flattens a slow lighting drift so the loop's two ends match.
   local xdur
   xdur=$(calc "$XF / $fpsn")
 
@@ -74,7 +76,7 @@ process_scene() {
   # which shows as a faint step on near-static scenes such as rain on glass.
   (cd "$w" && "${FF[@]}" -ss "$VIDEO_START" -i "$src" -an -filter_complex "
     [0:v]fps=$fps,${stab}${crop}scale=1920:1080:force_original_aspect_ratio=increase:flags=lanczos,crop=1920:1080,
-         setsar=1,format=yuv420p10le,trim=end_frame=$seg_frames,setpts=PTS-STARTPTS,split=4[a][b][c][d];
+         setsar=1,format=yuv420p10le,trim=end_frame=$seg_frames,setpts=PTS-STARTPTS${VIDEO_PRE:+,$VIDEO_PRE},split=4[a][b][c][d];
     [a]trim=start_frame=$XF:end_frame=$LF,setpts=PTS-STARTPTS[main];
     [b]trim=start_frame=$LF:end_frame=$seg_frames,setpts=PTS-STARTPTS[tail];
     [c]trim=start_frame=0:end_frame=$XF,setpts=PTS-STARTPTS[head];

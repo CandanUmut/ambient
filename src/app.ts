@@ -27,6 +27,7 @@ import { defaultUnit, describe, formatTemp, type Reading, WeatherService } from 
 const CONTROLS_IDLE_MS = 4000;
 const ASK_WEATHER_AFTER_MS = 8000;
 const HOLD_MS = 600;
+const NIGHT_DIM = 0.6;
 
 /** Relative luminance of #rrggbb (0 = black, 1 = white). */
 function luminance(hex: string): number {
@@ -72,6 +73,10 @@ export function startApp(): void {
   const quality = () => pickQuality(settings.quality, currentScreen());
   const themeMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
 
+  // Night dimming: the room is dark, so the picture is too (never brighter than the user's own dim).
+  const isNight = (d = new Date()) => d.getHours() >= 22 || d.getHours() < 7;
+  const effectiveDim = () =>
+    settings.nightDim && isNight() ? Math.max(settings.dim, NIGHT_DIM) : settings.dim;
   const applyLook = () => {
     const d = app.dataset;
     d.clockSize = settings.clockSize;
@@ -83,7 +88,7 @@ export function startApp(): void {
     d.face = settings.typeface;
     d.weight = settings.weight;
     d.breathe = String(settings.breathe && !prefersReducedMotion());
-    app.style.setProperty('--dim', String(settings.dim));
+    app.style.setProperty('--dim', String(effectiveDim()));
     const custom = settings.textColor !== 'scene';
     if (custom) app.style.setProperty('--text-color', settings.textColor);
     else app.style.removeProperty('--text-color');
@@ -337,6 +342,7 @@ export function startApp(): void {
     applyLook();
     if ('hour12' in patch || 'seconds' in patch || 'date' in patch) clock.setOptions(settings);
     if ('quality' in patch && quality() !== prevQuality) stage.show(scene, quality());
+    if ('still' in patch) stage.setStill(settings.still);
     if ('tempUnit' in patch || 'weatherCondition' in patch) renderWeather();
     if ('weather' in patch) {
       if (settings.weather) {
@@ -619,7 +625,17 @@ export function startApp(): void {
   renderFullscreen();
   settingsView.update(settings);
   tray.setActive(scene.id);
+  stage.setStill(settings.still);
   stage.show(scene, quality(), { instant: true });
+  // Night dimming follows the clock; a minute's resolution is plenty (and costs nothing).
+  let wasNight = isNight();
+  window.setInterval(() => {
+    if (isNight() === wasNight) return;
+    wasNight = isNight();
+    app.dataset.night = String(wasNight);
+    applyLook();
+  }, 60_000);
+  app.dataset.night = String(wasNight);
   // Keep the screen awake from the start; browsers that insist on a gesture get it on the
   // first tap (begin) instead.
   void wakeLock.acquire();

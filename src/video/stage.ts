@@ -24,6 +24,7 @@ export class Stage {
   private visible = document.visibilityState === 'visible';
   private warmTimer = 0;
   private awaitingController = false;
+  private still = false;
 
   constructor(private readonly root: HTMLElement) {}
 
@@ -58,7 +59,7 @@ export class Stage {
       },
       () => undefined,
     );
-    if (this.visible) player.play();
+    if (this.visible && !this.still) player.play();
 
     if (base) {
       // Wait (briefly) for the poster, usually precached, so the fade starts from a real picture.
@@ -88,8 +89,18 @@ export class Stage {
 
   resume(): void {
     this.visible = true;
-    for (const l of this.layers) l.player.play();
+    if (!this.still) for (const l of this.layers) l.player.play();
     this.scheduleWarmCache();
+  }
+
+  /** Still picture: hold the current frame (or the poster) instead of playing. */
+  setStill(on: boolean): void {
+    if (on === this.still) return;
+    this.still = on;
+    for (const l of this.layers) {
+      if (on) l.player.pause();
+      else if (this.visible) l.player.play();
+    }
   }
 
   private destroy(layer: Layer): void {
