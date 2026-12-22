@@ -17,6 +17,8 @@ export interface SettingsViewOptions {
   finePointer: boolean;
   weather: WeatherControls;
   onChange: (patch: Partial<Settings>) => void;
+  /** Turns "Outside now" on or off. */
+  onFollow: (on: boolean) => void;
   onClose: () => void;
   /** Appearance is open: the app lifts the clock into view while it is being styled. */
   onPreview: (on: boolean) => void;
@@ -63,6 +65,7 @@ export class SettingsView {
   private readonly views = new Map<ViewId, HTMLElement>();
   private current: ViewId = 'main';
   private settings: Settings | null = null;
+  private readonly outsideLine = h('span', { class: 'outside__sub' });
 
   constructor(
     private readonly dialog: HTMLElement,
@@ -82,6 +85,11 @@ export class SettingsView {
   update(s: Settings): void {
     this.settings = s;
     for (const fn of this.sync) fn(s);
+  }
+
+  /** What "Outside now" is doing, in words (the picker shows the same line). */
+  setOutsideLine(text: string): void {
+    this.outsideLine.textContent = text;
   }
 
   /** Opens a sub-view directly (e.g. Weather, when it is turned on without a place). */
@@ -340,25 +348,47 @@ export class SettingsView {
       ),
       this.group('Position', tiles),
       this.group(
-        null,
-        this.dimRow(),
-        this.nightNote(),
-        this.link('appearance', 'Appearance', (s) => {
-          const face = FACES.find((f) => f.value === s.typeface)?.label ?? '';
-          return `${face} · ${colorName(s.textColor)}`;
-        }),
+        'Outside',
+        this.outsideRow(),
         this.link('weather', 'Weather', (s) => {
           if (!s.weather) return 'Off';
           const p = o.weather.place();
           const unit = (s.tempUnit === 'auto' ? defaultUnit() : s.tempUnit).toUpperCase();
           return p ? `${p.name?.split(',')[0] ?? 'Your location'} · °${unit}` : 'Not set';
         }),
-        this.link('picture', 'Picture', (s) =>
+      ),
+      this.group(
+        'Picture',
+        this.dimRow(),
+        this.nightNote(),
+        this.link('appearance', 'Appearance', (s) => {
+          const face = FACES.find((f) => f.value === s.typeface)?.label ?? '';
+          return `${face} · ${colorName(s.textColor)}`;
+        }),
+        this.link('picture', 'Quality and motion', (s) =>
           s.still ? 'Still' : s.quality === 'auto' ? 'Auto quality' : `${s.quality}p`,
         ),
         this.link('about', 'About Hearth'),
       ),
       shortcuts,
+    );
+  }
+
+  /** "Outside now", also here: the picker is not the only place someone will look for it. */
+  private outsideRow(): HTMLElement {
+    const input = h('input', { type: 'checkbox', role: 'switch', class: 'switch' });
+    input.addEventListener('change', () => this.o.onFollow(input.checked));
+    this.sync.push((s) => (input.checked = s.follow));
+    return h(
+      'label',
+      { class: 'row row--outside' },
+      h(
+        'span',
+        { class: 'outside__text' },
+        h('span', { class: 'row__label' }, 'Outside now'),
+        this.outsideLine,
+      ),
+      input,
     );
   }
 

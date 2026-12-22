@@ -106,7 +106,7 @@
       "focus": "72% 50%",
       "poster": "media/ocean/poster.webp",
       "video": {
-        "loopSeconds": 36.9,
+        "loopSeconds": 25.4,
         "handleSeconds": 1,
         "sources": {
           "1080": "media/ocean/video-1080.mp4",
@@ -245,14 +245,15 @@
     {
       "id": "snow",
       "name": "Snowfall",
-      "tagline": "Dusk and quiet music",
-      "sound": "Music",
-      "accent": "#a9bfe0",
-      "textShade": 1.2,
+      "tagline": "Wind over the fields",
+      "sound": "Snow",
+      "accent": "#b3c0da",
+      "textShade": 1.35,
+      "focus": "66% 50%",
       "poster": "media/snow/poster.webp",
       "video": {
-        "loopSeconds": 40,
-        "handleSeconds": 1,
+        "loopSeconds": 35.001633,
+        "handleSeconds": 1.001,
         "sources": {
           "1080": "media/snow/video-1080.mp4",
           "720": "media/snow/video-720.mp4"
@@ -268,35 +269,33 @@
       "credits": [
         {
           "kind": "Video",
-          "title": "Snow and woodland Stream",
-          "author": "an unnamed contributor",
-          "source": "Internet Archive",
-          "sourceUrl": "https://archive.org/details/SnowAndStream",
-          "license": "CC0 1.0",
-          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-          "changes": "Graded from afternoon to dusk, combined with the falling snow below, trimmed to a seamless loop, re-encoded"
-        },
-        {
-          "kind": "Falling snow",
-          "title": "Snow Falling (Free to Use HD Special Effect)",
-          "author": "Jeffrey Beach, Beachfront Productions",
-          "authorUrl": "http://beachfrontprod.blogspot.com",
-          "source": "Internet Archive",
-          "sourceUrl": "https://archive.org/details/SnowFalling_201402",
-          "license": "CC BY 3.0",
-          "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
-          "changes": "Real snow filmed at night, layered over the stream in two depths"
+          "title": "A Farm House under a Heavy Snowstorm",
+          "author": "Cyrus Photography",
+          "source": "Pexels",
+          "sourceUrl": "https://www.pexels.com/video/a-farm-house-under-a-heavy-snowstorm-14867479/",
+          "license": "Pexels License",
+          "licenseUrl": "https://www.pexels.com/license/",
+          "changes": "Trimmed to a seamless loop, graded for contrast, re-encoded"
         },
         {
           "kind": "Sound",
-          "title": "Drone in D",
-          "author": "Kevin MacLeod",
-          "authorUrl": "https://incompetech.com/",
-          "source": "incompetech.com",
-          "sourceUrl": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200044",
-          "license": "CC BY 4.0",
-          "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-          "changes": "Trimmed to a seamless loop, loudness-normalized"
+          "title": "Nanos, Slovenia: Wind in pine forest",
+          "author": "Bojan Marušič",
+          "source": "radio aporee ::: maps",
+          "sourceUrl": "https://archive.org/details/aporee_59166_67894",
+          "license": "Public domain",
+          "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+          "changes": "Trimmed to a seamless loop, softened, loudness-normalized"
+        },
+        {
+          "kind": "Sound",
+          "title": "Schönbuch, Tübingen: The first snow of winter",
+          "author": "thirdsilence",
+          "source": "radio aporee ::: maps",
+          "sourceUrl": "https://archive.org/details/aporee_66005_76312",
+          "license": "CC BY 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+          "changes": "Trimmed to a seamless loop, high-pass filtered, mixed quietly under the wind"
         }
       ]
     }

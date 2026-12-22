@@ -9,11 +9,11 @@ once, and leave it running.
 ![Hearth – fireplace scene on a laptop](docs/screenshots/fireplace-laptop-1440.jpg)
 
 - **Scenes:** Fireside · Rain on glass · Ocean at dusk · Forest stream · Open sky · Snowfall.
-  Seamless video loops with matching ambient sound that loops gaplessly (Snowfall, nearly silent in
-  life, has quiet piano instead).
+  Seamless video loops with their real sound, looping gaplessly. No music.
 - **Outside now:** let the real sky choose the place. Rain outside is rain on the glass, snow is
   snowfall, sunset is the open sky, and at night the fire is lit. It uses the current weather and the
-  sun's own times where you are (or just the hour, if you'd rather not say where that is).
+  sun's own times where you are (or just the hour, if you'd rather not say where that is). It is in
+  the scene picker and in Settings.
 - **Make the moment yours, in one place:** open the picker, choose a scene, add a second sound
   under it (rain on the fire, waves under the snow) at its own level, and set when it all fades out.
 - **A sleep timer that burns down:** a small flame in the bar shows how long is left. In the last ten
@@ -86,15 +86,15 @@ GitHub Pages (`.github/workflows/ci.yml`). Pull requests run the same checks.
 ## Adding a scene
 
 1. Put the raw video and sound in `assets-raw/<scene-id>/` (git-ignored). Use footage that is
-   ≥ 1080p and shot on a tripod, and sound that is ≥ 1 minute with no voices or music (Snowfall's quiet
-   piano is the one exception). Both need a
-   license that allows free use and redistribution, such as CC0, CC BY, or the Pexels or Mixkit licenses.
+   ≥ 1080p and shot on a tripod, and sound that is ≥ 1 minute with no voices or music. Both
+   need a license that allows free use and redistribution, such as CC0, CC BY, or the Pexels or Mixkit licenses.
 2. Create `scripts/recipes/<scene-id>.env`, copying an existing one. Set the source files, the
    start offsets and the loop and crossfade lengths, plus an optional grade or crop, or a second
-   clip filmed against black to layer over the picture (`VIDEO_LAYER_SRC`, see `snow.env`).
+   recording to mix under the first (`AUDIO_LAYER_SRC`, see `snow.env`).
 3. Run `bash scripts/process-media.sh <scene-id>`. It writes `public/media/<scene-id>/` with the
    1080p and 720p videos, the poster, and AAC and Opus audio, and prints the loop values.
-4. Run `python -I scripts/media_qa.py <scene-id>`. It checks the loop seams, loudness and size budgets.
+4. Run `python -I scripts/media_qa.py <scene-id>`. It checks the loop seams, damaged or
+   repeated frames, loudness and size budgets.
 5. Add one entry to `src/scenes.json` with the id, name, accent color, files, loop values from
    step 3, and credits. The scene shows up in the picker, the keyboard shortcuts and the About page.
 

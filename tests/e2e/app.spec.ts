@@ -150,7 +150,7 @@ test.describe('Hearth', () => {
     const dim = await page.evaluate(() =>
       getComputedStyle(document.getElementById('app')!).getPropertyValue('--dim').trim(),
     );
-    expect(Number(dim)).toBeCloseTo(0.5);
+    expect(Number(dim)).toBeCloseTo(0.4);
     await expect(page.locator('#app')).toHaveAttribute('data-light', 'night');
   });
 
@@ -255,6 +255,9 @@ test.describe('Hearth', () => {
     await page.locator('#btn-scenes').click();
     await page.getByRole('switch', { name: /Outside now/ }).check();
     await expect.poll(() => currentScene(page)).toContain('/rain/');
+    // The picker steps aside, and only then is the place named, where it can be read.
+    await expect(page.locator('#tray')).toBeHidden();
+    await expect(page.locator('.scene-title')).toHaveClass(/is-shown/);
     await expect(page.locator('.scene-title__sub')).toHaveText('It’s raining outside');
     await expect(page.locator('#outside-sub')).toHaveText('Light rain in Oslo');
     expect(new URL(page.url()).hash).toBe('');
@@ -432,10 +435,7 @@ test.describe('Hearth', () => {
     await expect(page.locator('.clock__time')).toBeHidden();
   });
 
-  test('weather: never asks by itself; set in Settings, it joins the quiet line', async ({
-    page,
-    context,
-  }) => {
+  test('weather: set in Settings, it joins the quiet line', async ({ page, context }) => {
     await context.grantPermissions(['geolocation']);
     await context.setGeolocation({ latitude: 38.7223, longitude: -9.1393 });
     await page.route('https://api.open-meteo.com/**', (route) =>

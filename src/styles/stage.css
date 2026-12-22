@@ -146,6 +146,19 @@
     transparent 75%
   );
 }
+/* Portrait: the lines run the full width of the picture, over whatever burns or breaks there, so
+   the shade does too. */
+@media (max-aspect-ratio: 4/5) {
+  .app[data-clock-position='bottom-left'] .vignette::before {
+    background: linear-gradient(
+      to top,
+      var(--corner-dark),
+      var(--corner-dark) 24%,
+      var(--corner-mid) 38%,
+      transparent 54%
+    );
+  }
+}
 .app[data-clock-position='top-left'] .vignette::before {
   background: radial-gradient(
     70% 55% at 0% 0%,

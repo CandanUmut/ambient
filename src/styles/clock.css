@@ -202,8 +202,10 @@
   flex-direction: column;
   justify-content: space-between;
   align-self: stretch;
-  /* Top of AM/PM on the numerals' cap line: their cap offset minus Inter's own (0.136em). */
-  padding-block: calc(var(--cap-off) * var(--clock-size) - 0.136em) 0.22em;
+  /* Top of AM/PM on the numerals' cap line: their cap offset minus Inter's own (0.136em).
+     The seconds stand on the numerals' baseline (measured in all four typefaces). */
+  padding-block: calc(var(--cap-off) * var(--clock-size) - 0.136em)
+    calc(0.22em + 0.095 * var(--clock-size));
   font-family: var(--font);
   font-size: max(0.75rem, calc(var(--clock-size) * 0.12));
   font-variation-settings: normal;

@@ -174,10 +174,10 @@ These match the first three scenes. Raw data: `docs/perf/perf-forest.json`, `doc
 
 ## New scene: Snowfall
 
-- **Picture:** a composite of two real clips. "Snow and stream" (archive.org, CC0) is locked off, and is graded from afternoon to dusk. Falling snow filmed against black (Jeffrey Beach / Beachfront, CC BY 3.0) is screened over it at three depths: near, mirrored in the middle, and small and far.
-- **Sound:** the one scene with music ("Drone in D", Kevin MacLeod, CC BY 4.0), because falling snow is nearly silent. The caption and the "Music" chip say so.
+- **First version, replaced:** two clips layered over each other, with quiet piano. It looked and sounded like an effect, not a place, and it was the only scene that wasn't simply filmed.
+- **Picture:** one real shot of heavy snow over a farm ("A Farm House under a Heavy Snowstorm", Cyrus Photography, Pexels), with a camera that moves 0.1 px in 40 s. Only the contrast is graded. Where a flake smears across the lens for a single frame, the frame 1/60 s next to it is used.
+- **Sound:** two field recordings: the bora in a pine forest at −8 °C (Bojan Marušič, public domain) and, quietly under it, the first snow of winter landing on dry leaves (thirdsilence, CC BY 3.0).
 - **Pipeline fix:** ffmpeg 6's `acrossfade` returned nothing when both inputs were exactly as long as the overlap, which shortened the loop without an error. `process-media.sh` now uses `afade` and `amix`.
-- **Media QA:** seam 1.2×/0.78× of normal motion, −24.0 LUFS, 0.00 LU across formats.
 
 ## The arch: a second look at the whole experience
 
@@ -195,7 +195,7 @@ Two critics judged the site before the work (design 7/10), and two more after it
 | The timer's flame read as a water drop              | Always the colour of fire, and it shrinks evenly                                                                          |
 | The clock stayed bright while the picture sank      | The text sinks with it, down to the ember                                                                                 |
 | Confirmation hidden behind the picker               | Messages move above it                                                                                                    |
-| "Real sound" wasn't true of Snowfall                | Honest wording: "gentle sound", "Dusk and quiet music", "Music"                                                           |
+| "Real sound" wasn't true of Snowfall                | It is now: the music was replaced with field recordings                                                                   |
 | Text over the bright sky, top-left and centre       | Deeper, wider shade in those two positions                                                                                |
 | _Suggested:_ name the place in the bar              | Done from 560 px up; phones have no room beside the volume                                                                |
 | _Suggested:_ close the arch at the end of the night | Done: a minute after the light is out, unseen; waking opens it                                                            |
@@ -214,3 +214,19 @@ The rest (links against Outside now, a late location refusal, the click that wak
 ### Checks
 
 Unit tests 40/40, browser tests 43/43, Lighthouse 100 in all four categories (desktop preset). JS 27.2 KB and CSS 9.4 KB gzipped. Not tested on real devices or in Safari.
+
+## Feedback from use, and a third design critic (8.1/10 before these fixes)
+
+| Finding                                                        | Resolution                                                                                                                                                                                                                                                                                                   |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Ocean: "the pixels got into each other" once or twice per loop | The original clip has corrupt frames at 37.9 s and 39.8 s and a repeated one at 36.7 s, and the loop contained them. It is cut again from the clean part (25 s instead of 37 s). `media_qa.py` now looks for damaged and repeated frames; it finds these in the old file and nothing in the six current ones |
+| Snowfall "doesn't look like real snow", and the music          | One real shot and two field recordings (see above)                                                                                                                                                                                                                                                           |
+| Outside now could not be found again                           | Also in Settings, under Outside, with what it is following                                                                                                                                                                                                                                                   |
+| The weather was never offered                                  | Asked once, 8 s after the place opens: use my location, choose a city, or no thanks. Never asked again                                                                                                                                                                                                       |
+| A first visit at night opened into a dimmed picture            | Full light for the first minute, then it sinks slowly; the night dimming is 40 % instead of 50 %                                                                                                                                                                                                             |
+| A card opened with a different crop than the one on it         | The arch opens from the card's own framing                                                                                                                                                                                                                                                                   |
+| Turning on Outside now changed the scene behind the picker     | The picker steps aside, then the place is named                                                                                                                                                                                                                                                              |
+| On a phone on its side, the bar sat on the date                | The bar moves to the right there, and on tablets                                                                                                                                                                                                                                                             |
+| Text over the fire on phones                                   | A shade across the full width under it                                                                                                                                                                                                                                                                       |
+| Seconds hung below the numerals                                | On their baseline, in all four typefaces                                                                                                                                                                                                                                                                     |
+| 12/24 h ignored the visitor's locale                           | Taken from it; a saved choice is kept                                                                                                                                                                                                                                                                        |

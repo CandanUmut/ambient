@@ -32,20 +32,21 @@ re-encodings of the originals listed here (see the media license note below). Th
 
 ## Snowfall
 
-- **Video:** [Snow and woodland Stream](https://archive.org/details/SnowAndStream) by an unnamed contributor, Internet Archive, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Graded from afternoon to dusk, combined with the falling snow below, trimmed to a seamless loop, re-encoded.
-- **Falling snow:** [Snow Falling (Free to Use HD Special Effect)](https://archive.org/details/SnowFalling_201402) by [Jeffrey Beach, Beachfront Productions](http://beachfrontprod.blogspot.com), Internet Archive, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Real snow filmed at night, layered over the stream in two depths.
-- **Sound:** [Drone in D](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200044) by [Kevin MacLeod](https://incompetech.com/), incompetech.com, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Trimmed to a seamless loop, loudness-normalized.
+- **Video:** [A Farm House under a Heavy Snowstorm](https://www.pexels.com/video/a-farm-house-under-a-heavy-snowstorm-14867479/) by Cyrus Photography, Pexels, [Pexels License](https://www.pexels.com/license/). Trimmed to a seamless loop, graded for contrast, re-encoded.
+- **Sound:** [Nanos, Slovenia: Wind in pine forest](https://archive.org/details/aporee_59166_67894) by Bojan Marušič, radio aporee ::: maps, [Public domain](https://creativecommons.org/publicdomain/mark/1.0/). Trimmed to a seamless loop, softened, loudness-normalized.
+- **Sound:** [Schönbuch, Tübingen: The first snow of winter](https://archive.org/details/aporee_66005_76312) by thirdsilence, radio aporee ::: maps, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Trimmed to a seamless loop, high-pass filtered, mixed quietly under the wind.
 
 ## Media license note
 
 The MIT License covers the source code only. The video clips, poster images and sound files in
 `public/media/` are **not** MIT-licensed and are **not** offered for reuse from this repository.
 Each one keeps the license of its original, linked above: the videos come under the
-[Pexels License](https://www.pexels.com/license/), except in Snowfall (CC0 and CC BY 3.0), and are
-trimmed, looped, graded and re-encoded for use as backgrounds inside Hearth. Get the originals from
+[Pexels License](https://www.pexels.com/license/), and are trimmed, looped,
+graded and re-encoded for use as backgrounds inside Hearth. Get the originals from
 the source pages above. Please do not redistribute the Pexels footage on its own, as wallpapers, or on
 stock or wallpaper platforms; all rights remain with its creators. The sounds are CC0 (public domain)
-recordings from Freesound, credited here anyway, except the Snowfall music, which is CC BY 4.0.
+recordings from Freesound, credited here anyway, except in Snowfall: its wind is in the public domain
+and its falling snow is CC BY 3.0, both from radio aporee ::: maps.
 
 ## Typefaces
 

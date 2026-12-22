@@ -10,8 +10,17 @@ import type {
 
 const KEY = 'hearth:v1';
 
+/** 12- or 24-hour time, as this device writes it. */
+function localeHour12(): boolean {
+  try {
+    return new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hour12 ?? true;
+  } catch {
+    return true;
+  }
+}
+
 export const DEFAULTS: Readonly<Settings> = Object.freeze({
-  hour12: true,
+  hour12: localeHour12(),
   seconds: false,
   date: true,
   clockSize: 'm',
@@ -37,6 +46,7 @@ export const DEFAULTS: Readonly<Settings> = Object.freeze({
   blend: '',
   blendLevel: 0.4,
   follow: false,
+  weatherAsked: false,
   autoFullscreen: true,
   swipeHinted: false,
 });
@@ -80,6 +90,7 @@ const validators: { [K in keyof Settings]: (v: unknown) => v is Settings[K] } = 
   blend: (v: unknown): v is string => typeof v === 'string' && /^[a-z0-9-]*$/.test(v),
   blendLevel: inRange(0.1, 1),
   follow: isBool,
+  weatherAsked: isBool,
   autoFullscreen: isBool,
   swipeHinted: isBool,
 };

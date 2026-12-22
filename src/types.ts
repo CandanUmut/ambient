@@ -100,6 +100,8 @@ export interface Settings {
   blendLevel: number;
   /** "Outside now": the scene follows the real sky (weather/outside.ts). */
   follow: boolean;
+  /** The one-time question about local weather has been asked. */
+  weatherAsked: boolean;
   /** Go full screen on the first tap; off once someone has left full screen themselves. */
   autoFullscreen: boolean;
   /** True once the swipe gesture has been mentioned (touch). */

@@ -31,8 +31,8 @@ export interface ShowOptions {
 
 const SCENE_FADE_MS = 1200;
 const OPEN_MS = 1500;
-/** How much closer the new scene starts, so opening it feels like stepping through. */
-const OPEN_ZOOM = 1.14;
+/** The picture has grown to full size by now; the arch's shoulders clear the corners after it. */
+const GROWN_MS = 950;
 const WARM_DELAY_MS = 12_000;
 
 /**
@@ -94,7 +94,7 @@ export class Stage {
         let ms = opts.fadeMs ?? SCENE_FADE_MS;
         if (opts.from) {
           ms = OPEN_MS;
-          this.openFrom(el, opts.from);
+          this.openFrom(el, opts.from, scene.focus);
           base.el.classList.add('is-leaving');
         } else {
           el.style.transitionDuration = `${ms}ms`;
@@ -117,31 +117,55 @@ export class Stage {
     }
   }
 
-  /** Grows the layer from an arched window (the mark's own shape) to the whole screen. */
-  private openFrom(el: HTMLElement, r: Box): void {
+  /**
+   * Grows the layer from an arched window (the mark's own shape) to the whole screen. It starts
+   * as the very picture that was on the card, so what was chosen is what opens.
+   */
+  private openFrom(el: HTMLElement, r: Box, focus = '50% 50%'): void {
     const { width: w, height: h } = this.root.getBoundingClientRect();
-    // The clip lives in the layer's own space, which starts out scaled about its centre.
-    const x = (v: number) => w / 2 + (v - w / 2) / OPEN_ZOOM;
-    const y = (v: number) => h / 2 + (v - h / 2) / OPEN_ZOOM;
-    const arch = r.width / 2 / OPEN_ZOOM;
-    const inset = [y(r.top), w - x(r.left + r.width), h - y(r.top + r.height), x(r.left)]
-      .map((v) => `${v.toFixed(1)}px`)
+    const [fx, fy] = focus.split(' ').map((v) => parseFloat(v) / 100) as [number, number];
+    // The whole layer, small enough to just cover the window, framed like the card.
+    const s = Math.max(r.width / w, r.height / h);
+    const left = r.left - (w * s - r.width) * fx;
+    const top = r.top - (h * s - r.height) * fy;
+    // The clip lives in the layer's own, unscaled space.
+    const inset = [
+      r.top - top,
+      left + w * s - r.left - r.width,
+      top + h * s - r.top - r.height,
+      r.left - left,
+    ]
+      .map((v) => `${Math.max(0, v / s).toFixed(1)}px`)
       .join(' ');
-    // It ends as a larger arch whose curve has passed outside the corners of the screen, so what
-    // you step through is an arch from the first frame to the last.
-    const px = (n: number) => `${(n * w).toFixed(1)}px`;
-    const open = `inset(${px(-0.2)} ${px(-0.25)} ${px(-0.04)} round ${px(0.75)} ${px(0.75)} 0px 0px)`;
+    const px = (n: number) => `${n.toFixed(1)}px`;
+    const arch = px(r.width / 2 / s);
+    // Full size, still an arch; then a larger arch whose curve has passed outside the corners.
+    const full = `inset(0px 0px 0px 0px round ${px(w / 2)} ${px(w / 2)} 0px 0px)`;
+    const open = `inset(${px(-0.2 * w)} ${px(-0.25 * w)} ${px(-0.04 * w)} round ${px(0.75 * w)} ${px(0.75 * w)} 0px 0px)`;
+    const easing = 'cubic-bezier(0.5, 0, 0.15, 1)';
     el.classList.add('is-shown', 'no-transition');
-    const timing = { duration: OPEN_MS, easing: 'cubic-bezier(0.5, 0, 0.15, 1)' };
     el.animate(
       [
         {
-          clipPath: `inset(${inset} round ${arch}px ${arch}px 0px 0px)`,
-          transform: `scale(${OPEN_ZOOM})`,
+          transformOrigin: '0 0',
+          transform: `translate(${px(left)}, ${px(top)}) scale(${s.toFixed(4)})`,
         },
-        { clipPath: open, transform: 'none' },
+        { transformOrigin: '0 0', transform: 'none' },
       ],
-      timing,
+      { duration: GROWN_MS, easing },
+    );
+    el.animate(
+      [
+        { clipPath: `inset(${inset} round ${arch} ${arch} 0px 0px)`, easing },
+        // The corners start to clear while the growth is still settling, so it is one movement.
+        {
+          clipPath: full,
+          offset: (GROWN_MS * 0.8) / OPEN_MS,
+          easing: 'cubic-bezier(0.3, 0, 0.3, 1)',
+        },
+        { clipPath: open },
+      ],
+      { duration: OPEN_MS },
     );
     el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
   }

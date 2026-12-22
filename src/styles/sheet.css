@@ -183,6 +183,11 @@
   font-size: 0.9375rem;
 }
 
+.row--outside {
+  flex-wrap: nowrap;
+  cursor: pointer;
+}
+
 .row__label {
   color: var(--ink);
 }
@@ -806,7 +811,7 @@
 .credit__item {
   max-width: 46ch;
   display: grid;
-  grid-template-columns: 52px 1fr;
+  grid-template-columns: 72px 1fr;
   gap: var(--s2);
   margin: 6px 0;
   font-size: 0.8125rem;
@@ -849,7 +854,15 @@
 
 /* ---- touch: 44 px targets for a tablet at arm's length ------------------------------------ */
 .app[data-input='touch'] .seg__opt > span {
-  padding-block: 12px;
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding-block: 4px;
+}
+.app[data-input='touch'] .swatch__input {
+  inset: -5px;
+  width: calc(100% + 10px);
+  height: calc(100% + 10px);
 }
 .app[data-input='touch'] .chip > span,
 .app[data-input='touch'] .text-btn,
