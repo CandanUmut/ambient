@@ -24,11 +24,10 @@ export const DEFAULTS: Readonly<Settings> = Object.freeze({
   visited: false,
   showClock: true,
   weather: true,
-  weatherAsked: false,
   tempUnit: 'auto',
   textColor: 'scene',
-  typeface: 'modern',
-  weight: 'thin',
+  typeface: 'serif',
+  weight: 'light',
   breathe: true,
   weatherCondition: true,
   keepControls: false,
@@ -37,6 +36,9 @@ export const DEFAULTS: Readonly<Settings> = Object.freeze({
   still: false,
   blend: '',
   blendLevel: 0.4,
+  follow: false,
+  autoFullscreen: true,
+  swipeHinted: false,
 });
 
 const oneOf =
@@ -64,7 +66,6 @@ const validators: { [K in keyof Settings]: (v: unknown) => v is Settings[K] } = 
   visited: isBool,
   showClock: isBool,
   weather: isBool,
-  weatherAsked: isBool,
   tempUnit: oneOf<TempUnitSetting>(['auto', 'c', 'f']),
   textColor: (v): v is string =>
     v === 'scene' || (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v)),
@@ -78,6 +79,9 @@ const validators: { [K in keyof Settings]: (v: unknown) => v is Settings[K] } = 
   still: isBool,
   blend: (v: unknown): v is string => typeof v === 'string' && /^[a-z0-9-]*$/.test(v),
   blendLevel: inRange(0.1, 1),
+  follow: isBool,
+  autoFullscreen: isBool,
+  swipeHinted: isBool,
 };
 
 /** Merges untrusted stored data over the defaults, field by field. */

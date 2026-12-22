@@ -25,11 +25,20 @@ describe('formatTime', () => {
 
   it('formats the date in long form', () => {
     expect(formatTime(d, true, 'en-US').date).toBe('Sunday, December 20');
-    expect(formatTime(d, true, 'en-US').dateShown).toBe('Sunday · December 20');
-    // Locales without a comma after the weekday are left as they are.
-    expect(formatTime(d, true, 'de-DE').dateShown).toBe(
-      formatTime(d, true, 'de-DE').date.replace(', ', ' · '),
-    );
+  });
+
+  it('names the part of the day in English, and leaves other languages alone', () => {
+    const shown = (h: number, locale: string) =>
+      formatTime(new Date(2026, 11, 22, h), true, locale).dateShown;
+    expect(shown(6, 'en-US')).toBe('Tuesday morning, December 22');
+    expect(shown(13, 'en-US')).toBe('Tuesday afternoon, December 22');
+    expect(shown(18, 'en-GB')).toBe('Tuesday evening, 22 December');
+    expect(shown(23, 'en-US')).toBe('Tuesday night, December 22');
+    // Never "Tuesday night" for the small hours of Tuesday.
+    expect(shown(1, 'en-US')).toBe('Early Tuesday, December 22');
+    const de = formatTime(d, true, 'de-DE');
+    expect(de.dateShown).toBe(de.date);
+    expect(de.namesPart).toBe(false);
   });
 
   it('gives a machine-readable datetime', () => {

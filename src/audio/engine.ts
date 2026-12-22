@@ -91,6 +91,8 @@ export class AudioEngine {
   private layerFailed = '';
   private generation = 0;
   private offTimer = 0;
+  /** A share of the volume (1 = all of it): the sleep timer burns the sound down with this. */
+  private duck = 1;
   private readonly opus = preferOpus();
 
   /** Creates/resumes the AudioContext. Must run inside a user gesture (autoplay policy). */
@@ -114,6 +116,33 @@ export class AudioEngine {
       this.master.connect(limiter).connect(this.ctx.destination);
     }
     this.sync(2);
+  }
+
+  /** True while sound is really coming out (not just wished for). */
+  get running(): boolean {
+    return this.enabled && this.ctx?.state === 'running';
+  }
+
+  /**
+   * Starts without a gesture where the browser allows it (sites someone uses often). Resolves
+   * false when it insists on a click first; unlock() then finishes the job.
+   */
+  async tryAutostart(): Promise<boolean> {
+    this.unlock();
+    for (let i = 0; i < 8 && !this.running; i++) await new Promise((r) => setTimeout(r, 50));
+    return this.running;
+  }
+
+  /** The connection is back: fetch whatever failed to load. */
+  retry(): void {
+    this.layerFailed = '';
+    if (this.running) this.sync(1.2);
+  }
+
+  setDuck(share: number, seconds: number): void {
+    if (share === this.duck) return;
+    this.duck = share;
+    if (this.ctx?.state === 'running') this.applyMaster(seconds);
   }
 
   setVolume(v: number): void {
@@ -253,7 +282,8 @@ export class AudioEngine {
 
   private applyMaster(seconds: number): void {
     if (!this.ctx || !this.master) return;
-    const target = this.enabled && this.visible ? this.volume * this.volume : 0; // perceptual taper
+    const level = this.volume * this.duck;
+    const target = this.enabled && this.visible ? level * level : 0; // perceptual taper
     rampTo(this.master.gain, this.ctx, target, seconds);
   }
 
@@ -291,7 +321,12 @@ export class AudioEngine {
     try {
       buffer = await this.load(scene);
     } catch {
-      return; // silent failure: the scene still looks right; sound simply stays quiet
+      // Offline and never played: quiet is right, the last scene's sound under this one is not.
+      if (gen === this.generation && this.voice) {
+        this.fadeOut(this.voice, 1.5);
+        this.voice = null;
+      }
+      return;
     }
     if (gen !== this.generation || !this.ctx || !this.master || !this.enabled) return;
     if (this.voice?.sceneId === scene.id) return;

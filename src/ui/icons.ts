@@ -36,3 +36,6 @@ export const MARK_FLAME =
   'M14.5 10.5c2.9 3.4 4.5 5.9 4.5 8.1a4.5 4.5 0 0 1-9 0c0-2.2 1.6-4.7 4.5-8.1Z';
 export const markSvg = (cls = 'mark') =>
   `<svg class="${cls}" viewBox="0 0 32 32" fill="none" aria-hidden="true" focusable="false"><path class="mark-line" pathLength="1" d="${MARK_LINE}" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path class="mark-flame" d="${MARK_FLAME}" fill="var(--mark-accent, currentColor)"/></svg>`;
+
+/** The flame alone, for the sleep timer: it burns lower as the time runs out. */
+export const markFlame = `<svg viewBox="9 9 11 15" aria-hidden="true" focusable="false"><path d="${MARK_FLAME}" fill="currentColor"/></svg>`;

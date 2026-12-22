@@ -1,19 +1,70 @@
-/* First visit: the mark draws itself, the flame lights and breathes, the name rises, then the
-   two ways in. Leaving it lights the room (see stage.css). Gradients only: nothing over video. */
+/* First visit: the mark is drawn at full size around the living picture, so the first thing
+   anyone sees is a small bright place in a dark room. Begin opens the arch until the place is
+   all around them. The arch is the mark's own drawing: 18 units wide, 21.5 tall. */
+.app {
+  /* One unit of the mark, from the room there is above and below the words. */
+  --u: clamp(6px, min(3.3vw, calc((100dvh - 350px) / 23)), 24px);
+  --arch-x: 50%;
+  /* Half of the words' height, which the arch moves up by to keep the pair centred. */
+  --arch-up: 134px;
+  /* How far back from the picture you stand; it must still fill the arch. */
+  --back: 0.64;
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .app {
+    --u: calc((100dvh - 72px) / 21.5);
+    --arch-x: 27%;
+    --arch-up: 0px;
+    --back: 0.86;
+  }
+}
+/* The whole place is seen through the arch, from a step back: the stage is scaled about its own
+   centre and moved to the arch, so the arch sits in the middle of the clip. */
+.app[data-welcome] .stage {
+  transform: translate(calc(var(--arch-x) - 50%), calc(-1 * var(--arch-up))) scale(var(--back));
+  clip-path: inset(
+    calc(50% - 10.75 * var(--u) / var(--back)) calc(50% - 9 * var(--u) / var(--back)) round
+      calc(9 * var(--u) / var(--back)) calc(9 * var(--u) / var(--back)) 0px 0px
+  );
+}
+.app.is-opening .stage {
+  clip-path: inset(0px 0px round 0px 0px 0px 0px);
+  transition:
+    clip-path 1900ms cubic-bezier(0.5, 0, 0.15, 1),
+    transform 1900ms cubic-bezier(0.5, 0, 0.15, 1);
+}
+/* The clock waits until the place has opened. */
+.app.is-opening .clock-frame {
+  opacity: 0;
+  transition: none !important;
+}
+.app[data-welcome] .bar {
+  opacity: 0;
+  visibility: hidden;
+}
+/* The dark room, faintly lit by its window. */
+.app[data-welcome] {
+  background: radial-gradient(
+    calc(26 * var(--u)) calc(26 * var(--u)) at var(--arch-x) calc(50% - var(--arch-up)),
+    color-mix(in oklab, var(--accent) 22%, #0d0a08),
+    #0b0807 70%
+  );
+}
+.app[data-welcome] .vignette {
+  opacity: 0;
+}
+.vignette {
+  transition: opacity 1600ms var(--ease-inout);
+}
+
 .welcome {
   position: absolute;
   inset: 0;
   z-index: 4;
-  display: grid;
-  place-items: center;
-  padding: 24px;
   text-align: center;
-  background:
-    radial-gradient(44% 38% at 50% 50%, rgb(10 8 6 / 0.5), transparent 72%),
-    linear-gradient(rgb(10 8 6 / 0.42), rgb(10 8 6 / 0.62));
   transition:
-    opacity 600ms var(--ease),
-    visibility 0s 600ms;
+    opacity 500ms var(--ease),
+    visibility 0s 500ms;
 }
 
 .welcome.is-leaving {
@@ -21,44 +72,44 @@
   visibility: hidden;
 }
 
-.welcome__inner {
-  display: grid;
-  justify-items: center;
-  transition: transform 900ms var(--ease);
-}
-
-.welcome.is-leaving .welcome__inner {
-  transform: scale(1.03);
-}
-
-.welcome__mark {
-  width: clamp(56px, 10vmin, 92px);
-  height: auto;
+.welcome__arch {
+  position: absolute;
+  left: calc(var(--arch-x) - 14.5 * var(--u));
+  top: calc(50% - 15.75 * var(--u) - var(--arch-up));
+  width: calc(32 * var(--u));
+  height: calc(32 * var(--u));
   color: var(--ink);
   overflow: visible;
 }
 
-.welcome__mark .mark-line {
+.welcome__arch path {
+  stroke-width: 0.16;
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
-  animation: hearth-draw 1800ms var(--ease-inout) 200ms forwards;
+  animation: hearth-draw 2200ms var(--ease-inout) 150ms forwards;
 }
 
-.welcome__mark .mark-flame {
-  fill: var(--accent);
-  transform-box: view-box;
-  transform-origin: 14.5px 23px;
-  opacity: 0;
-  filter: drop-shadow(0 0 6px color-mix(in oklab, var(--accent) 70%, transparent));
-  animation:
-    hearth-ignite 1400ms var(--ease) 1500ms forwards,
-    hearth-breathe 4.8s ease-in-out 2900ms infinite;
+.welcome__inner {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(50% + 10.75 * var(--u) - var(--arch-up));
+  display: grid;
+  justify-items: center;
+  padding: 0 24px;
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .welcome__inner {
+    left: 50%;
+    top: 50%;
+    translate: 0 -50%;
+  }
 }
 
 .welcome__word {
-  margin-top: clamp(14px, 2.4vmin, 22px);
+  margin-top: 24px;
   font-family: 'Fraunces Variable', Georgia, serif;
-  font-size: clamp(2.5rem, 7.5vmin, 4.25rem);
+  font-size: 2.75rem;
   font-weight: 360;
   font-variation-settings: 'SOFT' 100;
   line-height: 1;
@@ -66,17 +117,17 @@
   color: var(--ink);
   /* 0.01, not 0: invisible, but still a painted candidate for Largest Contentful Paint. */
   opacity: 0.01;
-  animation: hearth-rise 1200ms var(--ease) 1900ms forwards;
+  animation: hearth-rise 1200ms var(--ease) 700ms forwards;
 }
 
 .welcome__line {
-  margin-top: 14px;
-  max-width: 30ch;
-  font-size: clamp(0.875rem, 2vmin, 1rem);
+  margin-top: 10px;
+  max-width: 34ch;
+  font-size: 1rem;
   line-height: 1.5;
   color: rgb(242 237 230 / 0.84);
   opacity: 0.01;
-  animation: hearth-rise 1200ms var(--ease) 2300ms forwards;
+  animation: hearth-rise 1200ms var(--ease) 950ms forwards;
 }
 
 .welcome__actions {
@@ -84,7 +135,7 @@
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  margin-top: clamp(32px, 6vmin, 56px);
+  margin-top: 26px;
 }
 .welcome__begin {
   height: 44px;
@@ -98,8 +149,7 @@
   letter-spacing: 0.005em;
   color: var(--ink);
   opacity: 0;
-  /* The flame is the breath; the button simply arrives. */
-  animation: hearth-rise 1000ms var(--ease) 3000ms forwards;
+  animation: hearth-rise 1000ms var(--ease) 1300ms forwards;
   transition: background-color var(--t-fast) var(--ease);
 }
 
@@ -113,7 +163,7 @@
   font-weight: 500;
   color: var(--ink-2);
   opacity: 0;
-  animation: hearth-rise 1000ms var(--ease) 3300ms forwards;
+  animation: hearth-rise 1000ms var(--ease) 1450ms forwards;
   transition: color var(--t-fast) var(--ease);
 }
 
@@ -136,22 +186,6 @@
     stroke-dashoffset: 0;
   }
 }
-@keyframes hearth-ignite {
-  from {
-    opacity: 0;
-    transform: scale(0.4) translateY(1px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes hearth-breathe {
-  50% {
-    opacity: 0.78;
-    transform: scale(0.965);
-  }
-}
 @keyframes hearth-rise {
   from {
     opacity: 0.01;
@@ -162,15 +196,6 @@
     transform: none;
   }
 }
-@keyframes hearth-pulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.6;
-  }
-}
 @keyframes hearth-fade {
   to {
     opacity: 1;
@@ -178,11 +203,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .welcome__mark .mark-line {
+  .app.is-opening .stage,
+  .vignette {
+    transition: none;
+  }
+  .welcome__arch path {
     animation: none;
     stroke-dashoffset: 0;
   }
-  .welcome__mark .mark-flame,
   .welcome__word,
   .welcome__line,
   .welcome__begin,

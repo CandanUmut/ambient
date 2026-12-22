@@ -15,6 +15,7 @@ group('weather helpers', () => {
   it('formats temperatures in the chosen unit', () => {
     expect(formatTemp(21.4, 'c')).toBe('21°');
     expect(formatTemp(-0.4, 'c')).toBe('0°');
+    expect(formatTemp(-7.6, 'c')).toBe('−8°'); // a real minus sign
     expect(formatTemp(20, 'f')).toBe('68°');
   });
 

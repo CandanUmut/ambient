@@ -8,9 +8,31 @@ interface Layer {
   quality: Quality;
   el: HTMLDivElement;
   player: LoopPlayer;
+  /** The video could not be loaded (offline); show() and retry() may try again. */
+  failed: boolean;
+}
+
+/** A rectangle on screen, in CSS pixels. */
+export interface Box {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+export interface ShowOptions {
+  /** No transition at all (first paint). */
+  instant?: boolean;
+  /** Open the scene like a window, from this place on screen; without it, a plain crossfade. */
+  from?: Box | undefined;
+  /** Length of a crossfade in ms. */
+  fadeMs?: number | undefined;
 }
 
 const SCENE_FADE_MS = 1200;
+const OPEN_MS = 1500;
+/** How much closer the new scene starts, so opening it feels like stepping through. */
+const OPEN_ZOOM = 1.14;
 const WARM_DELAY_MS = 12_000;
 
 /**
@@ -32,9 +54,9 @@ export class Stage {
     return this.layers[this.layers.length - 1] ?? null;
   }
 
-  show(scene: Scene, quality: Quality, opts: { instant?: boolean } = {}): void {
+  show(scene: Scene, quality: Quality, opts: ShowOptions = {}): void {
     const top = this.top;
-    if (top && top.scene.id === scene.id && top.quality === quality) return;
+    if (top && top.scene.id === scene.id && top.quality === quality && !top.failed) return;
 
     // Rapid switching: a layer that was still fading in is dropped right away, so only the
     // fully shown layer and the new one ever decode video.
@@ -48,7 +70,7 @@ export class Stage {
     if (scene.focus) el.style.setProperty('--focus', scene.focus);
     const player = new LoopPlayer(src, scene.video.loopSeconds, scene.video.handleSeconds);
     el.append(player.el);
-    const layer: Layer = { scene, quality, el, player };
+    const layer: Layer = { scene, quality, el, player, failed: false };
     const base = this.layers[0];
     this.layers.push(layer);
     if (opts.instant || !base) el.classList.add('is-shown', 'no-transition');
@@ -59,7 +81,7 @@ export class Stage {
         player.el.classList.add('is-playing');
         if (this.top === layer) this.scheduleWarmCache();
       },
-      () => undefined,
+      () => (layer.failed = true),
     );
     if (this.visible && !this.still) player.play();
 
@@ -69,17 +91,70 @@ export class Stage {
       const go = () => {
         if (started || this.top !== layer) return;
         started = true;
-        requestAnimationFrame(() => el.classList.add('is-shown'));
+        let ms = opts.fadeMs ?? SCENE_FADE_MS;
+        if (opts.from) {
+          ms = OPEN_MS;
+          this.openFrom(el, opts.from);
+          base.el.classList.add('is-leaving');
+        } else {
+          el.style.transitionDuration = `${ms}ms`;
+          requestAnimationFrame(() => el.classList.add('is-shown'));
+        }
         window.setTimeout(() => {
           if (this.top !== layer) return;
           for (const l of this.layers.slice(0, -1)) this.destroy(l);
           this.layers = [layer];
-        }, SCENE_FADE_MS + 100);
+          el.style.transitionDuration = '';
+        }, ms + 100);
       };
       const img = new Image();
       img.src = assetUrl(scene.poster);
       img.decode().then(go, go);
       window.setTimeout(go, 400);
+    }
+  }
+
+  /** Grows the layer from an arched window (the mark's own shape) to the whole screen. */
+  private openFrom(el: HTMLElement, r: Box): void {
+    const { width: w, height: h } = this.root.getBoundingClientRect();
+    // The clip lives in the layer's own space, which starts out scaled about its centre.
+    const x = (v: number) => w / 2 + (v - w / 2) / OPEN_ZOOM;
+    const y = (v: number) => h / 2 + (v - h / 2) / OPEN_ZOOM;
+    const arch = r.width / 2 / OPEN_ZOOM;
+    const inset = [y(r.top), w - x(r.left + r.width), h - y(r.top + r.height), x(r.left)]
+      .map((v) => `${v.toFixed(1)}px`)
+      .join(' ');
+    el.classList.add('is-shown', 'no-transition');
+    const timing = { duration: OPEN_MS, easing: 'cubic-bezier(0.5, 0, 0.15, 1)' };
+    el.animate(
+      [
+        {
+          clipPath: `inset(${inset} round ${arch}px ${arch}px 8px 8px)`,
+          transform: `scale(${OPEN_ZOOM})`,
+        },
+        { clipPath: 'inset(0px round 0px 0px 0px 0px)', transform: 'none' },
+      ],
+      timing,
+    );
+    el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
+  }
+
+  /** The connection is back: load the scene on screen again if it had failed. */
+  retry(): void {
+    const top = this.top;
+    if (top?.failed) this.show(top.scene, top.quality);
+  }
+
+  /** Whether a scene can play without the network. */
+  static async isCached(scene: Scene): Promise<boolean> {
+    if (!('caches' in window)) return false;
+    try {
+      const hits = await Promise.all(
+        Object.values(scene.video.sources).map((s) => caches.match(mediaUrl(s))),
+      );
+      return hits.some(Boolean);
+    } catch {
+      return false;
     }
   }
 

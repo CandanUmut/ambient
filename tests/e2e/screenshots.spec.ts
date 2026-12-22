@@ -12,7 +12,7 @@ const sizes = [
 ];
 const OUT = 'docs/screenshots';
 
-/** A fixed weather reading (no network) so the corner readout shows in the shots. */
+/** A fixed weather reading (no network) so the quiet line shows in the shots. */
 async function withWeather(page: Page): Promise<void> {
   await page.route('https://api.open-meteo.com/**', (route) =>
     route.fulfill({ json: { current: { temperature_2m: 7.4, weather_code: 3, is_day: 0 } } }),
@@ -45,7 +45,7 @@ for (const size of sizes) {
         await page.clock.install({ time: new Date(2026, 11, 20, 21, 41, 0) });
         await page.clock.resume();
         await withWeather(page);
-        await seed(page, { visited: true, weatherAsked: true, tempUnit: 'c', scene: scene.id });
+        await seed(page, { visited: true, tempUnit: 'c', scene: scene.id });
         await page.goto('./');
         await videoPlaying(page);
         await page.waitForTimeout(1500);
@@ -72,7 +72,6 @@ test.describe('bright scenes, other positions', () => {
         await withWeather(page);
         await seed(page, {
           visited: true,
-          weatherAsked: true,
           tempUnit: 'c',
           scene: id,
           clockPosition: pos,
@@ -90,7 +89,7 @@ test.describe('bright scenes, other positions', () => {
 test.describe('faces and formats', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
   const looks = [
-    { name: 'serif', set: { typeface: 'serif' } },
+    { name: 'modern', set: { typeface: 'modern', weight: 'thin' } },
     { name: 'geometric', set: { typeface: 'geometric', weight: 'light' } },
     { name: 'mono-24h-seconds', set: { typeface: 'mono', hour12: false, seconds: true } },
   ];
@@ -101,7 +100,6 @@ test.describe('faces and formats', () => {
       await withWeather(page);
       await seed(page, {
         visited: true,
-        weatherAsked: true,
         tempUnit: 'c',
         scene: 'ocean',
         ...look.set,
@@ -114,7 +112,7 @@ test.describe('faces and formats', () => {
     });
   }
 
-  test('title card from the bottom with the clock top-left', async ({ page }) => {
+  test('title card in the corner of the clock', async ({ page }) => {
     await page.clock.install({ time: new Date(2026, 11, 20, 21, 41, 0) });
     await page.clock.resume();
     await seed(page, { visited: true, weather: false, clockPosition: 'top-left' });
@@ -124,19 +122,6 @@ test.describe('faces and formats', () => {
     await page.waitForTimeout(1200);
     await page.screenshot({ path: `${OUT}/title-card-top-left-laptop.jpg`, quality: 82 });
   });
-
-  test('weather question card', async ({ page }) => {
-    await page.clock.install({ time: new Date(2026, 11, 20, 21, 41, 0) });
-    await page.clock.resume();
-    await seed(page, { visited: true, scene: 'sky' });
-    await page.goto('./');
-    await videoPlaying(page);
-    await page.mouse.click(720, 300); // the question follows the first gesture
-    await page.evaluate(() => (document.getElementById('app')!.dataset.controls = 'hidden'));
-    await page.locator('.ask').waitFor({ state: 'visible', timeout: 15_000 });
-    await page.waitForTimeout(800);
-    await page.screenshot({ path: `${OUT}/weather-question-laptop.jpg`, quality: 82 });
-  });
 });
 
 test.describe('panels', () => {
@@ -145,7 +130,7 @@ test.describe('panels', () => {
     await page.clock.install({ time: new Date(2026, 11, 20, 21, 41, 0) });
     await page.clock.resume();
     await withWeather(page);
-    await seed(page, { visited: true, weatherAsked: true, tempUnit: 'c', scene: 'fireplace' });
+    await seed(page, { visited: true, tempUnit: 'c', scene: 'fireplace' });
     await page.goto('./');
     await videoPlaying(page);
     await page.locator('#btn-scenes').click();
@@ -158,7 +143,7 @@ test.describe('panels', () => {
     for (const [name, file] of [
       ['Appearance', 'appearance'],
       ['Weather', 'weather'],
-      ['Playback', 'playback'],
+      ['Picture', 'picture'],
       ['About Hearth', 'about'],
     ] as const) {
       await sheet.getByRole('button', { name: new RegExp(`^${name}`) }).click();
@@ -182,7 +167,7 @@ test.describe('tablet panels', () => {
     await page.clock.install({ time: new Date(2026, 11, 20, 21, 41, 0) });
     await page.clock.resume();
     await withWeather(page);
-    await seed(page, { visited: true, weatherAsked: true, tempUnit: 'c', scene: 'rain' });
+    await seed(page, { visited: true, tempUnit: 'c', scene: 'rain' });
     await page.goto('./');
     await videoPlaying(page);
     await page.locator('#btn-settings').tap();

@@ -13,6 +13,9 @@ export interface Reading {
   isDay: boolean;
   /** ms since epoch when fetched */
   at: number;
+  /** Today's sunrise and sunset there, ms since epoch (missing near the poles). */
+  sunrise?: number | undefined;
+  sunset?: number | undefined;
 }
 
 export interface Place {
@@ -53,7 +56,8 @@ export function describe(code: number): { label: string; kind: Kind } {
 
 export function formatTemp(celsius: number, unit: TempUnit): string {
   const v = unit === 'f' ? celsius * 1.8 + 32 : celsius;
-  return `${Math.round(v)}°`;
+  const n = Math.round(v);
+  return `${n < 0 ? '−' : ''}${Math.abs(n)}°`;
 }
 
 /** Fahrenheit for the few places that use it, Celsius everywhere else. */
@@ -105,16 +109,27 @@ export function locate(): Promise<{ lat: number; lon: number } | null> {
 export async function fetchReading(lat: number, lon: number): Promise<Reading> {
   const url =
     `${ENDPOINT}?latitude=${lat}&longitude=${lon}` +
-    '&current=temperature_2m,weather_code,is_day&timezone=auto';
+    '&current=temperature_2m,weather_code,is_day&daily=sunrise,sunset&forecast_days=1' +
+    '&timeformat=unixtime&timezone=auto';
   const r = await fetch(url, { cache: 'no-store' });
   if (!r.ok) throw new Error(`weather ${r.status}`);
   const j = (await r.json()) as {
     current?: { temperature_2m?: number; weather_code?: number; is_day?: number };
+    daily?: { sunrise?: number[]; sunset?: number[] };
   };
   const c = j.current;
   if (!c || typeof c.temperature_2m !== 'number' || typeof c.weather_code !== 'number')
     throw new Error('weather: unexpected response');
-  return { temp: c.temperature_2m, code: c.weather_code, isDay: c.is_day !== 0, at: Date.now() };
+  // 0 means the sun does not rise or set that day.
+  const ms = (s?: number[]) => (s?.[0] ? s[0] * 1000 : undefined);
+  return {
+    temp: c.temperature_2m,
+    code: c.weather_code,
+    isDay: c.is_day !== 0,
+    at: Date.now(),
+    sunrise: ms(j.daily?.sunrise),
+    sunset: ms(j.daily?.sunset),
+  };
 }
 
 /** City search for people who'd rather not share their position. */
@@ -154,12 +169,21 @@ export class WeatherService {
   private active = false;
   private inflight = false;
 
-  constructor(private readonly render: (r: Reading | null) => void) {}
+  constructor(
+    private readonly render: (r: Reading | null) => void,
+    private readonly onPlace: () => void = () => undefined,
+  ) {}
 
   get place(): Place | null {
     return this.stored
       ? { lat: this.stored.lat, lon: this.stored.lon, name: this.stored.name ?? null }
       : null;
+  }
+
+  /** The latest reading, if it is recent enough to call current. */
+  get reading(): Reading | null {
+    const r = this.stored?.reading ?? null;
+    return this.fresh(r, STALE_MS) ? r : null;
   }
 
   /** Shows weather for the known place (never prompts). */
@@ -187,6 +211,7 @@ export class WeatherService {
   setPlace(place: Place): void {
     this.stored = { ...place, reading: null };
     save(this.stored);
+    this.onPlace();
     if (this.active) void this.refresh(true);
   }
 

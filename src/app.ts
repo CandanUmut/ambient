@@ -1,5 +1,6 @@
 import { AudioEngine } from './audio/engine';
 import { Clock } from './clock/clock';
+import { formatMoment, parseMoment } from './moment';
 import {
   enterFullscreen,
   exitFullscreen,
@@ -12,22 +13,38 @@ import {
 import { hasFinePointer, prefersReducedMotion } from './platform/input';
 import { ScreenWakeLock } from './platform/wakelock';
 import { loadScenes } from './scenes';
+import { burnAt, SleepTimer } from './sleep';
 import { loadSettings, saveSettings } from './store';
 import type { Scene, Settings } from './types';
-import { byId, paintRange } from './ui/dom';
-import { icons } from './ui/icons';
+import { BlendBar } from './ui/blend';
+import { byId, h, paintRange } from './ui/dom';
+import { icons, markFlame } from './ui/icons';
 import { IdleHider } from './ui/idle';
 import { Panel } from './ui/panel';
 import { SettingsView } from './ui/settings';
+import { dragToClose } from './ui/sheet-drag';
 import { SceneTray } from './ui/tray';
 import { currentScreen, pickQuality } from './video/quality';
-import { Stage } from './video/stage';
+import { type Box, type ShowOptions, Stage } from './video/stage';
+import { matchOutside } from './weather/outside';
 import { defaultUnit, describe, formatTemp, type Reading, WeatherService } from './weather/weather';
 
 const CONTROLS_IDLE_MS = 4000;
-const ASK_WEATHER_AFTER_MS = 8000;
 const HOLD_MS = 600;
 const NIGHT_DIM = 0.5;
+/** "Outside now" changes the scene at most this often, and slowly. */
+const FOLLOW_EVERY_MS = 60 * 60_000;
+const FOLLOW_FADE_MS = 8000;
+/** The light takes this long to go out once the sleep timer ends (stage.css). */
+const LIGHTS_OUT_MS = 60_000;
+
+/** How a scene change came about, and how it should look. */
+interface Change extends ShowOptions {
+  /** A line for the title card in place of the scene's own. */
+  why?: string;
+  /** Chosen by "Outside now" rather than by a person. */
+  followed?: boolean;
+}
 
 /** Relative luminance of #rrggbb (0 = black, 1 = white). */
 function luminance(hex: string): number {
@@ -42,10 +59,25 @@ function luminance(hex: string): number {
 
 export function startApp(): void {
   const scenes = loadScenes();
+  const ids = scenes.map((s) => s.id);
   let settings: Settings = loadSettings();
-  let scene: Scene = scenes.find((s) => s.id === settings.scene) ?? scenes[0]!;
+
+  // A moment in the address (#fireplace+rain) wins over what was playing last time.
+  const savedMoment = () => formatMoment({ scene: settings.scene, blend: settings.blend });
+  const linked = location.hash === savedMoment() ? null : parseMoment(location.hash, ids);
+  if (linked) settings = { ...settings, ...linked, follow: false };
+
+  const weather = new WeatherService(
+    (r) => renderWeather(r),
+    () => (followedAt = 0), // a new place: match its sky at once
+  );
+  const outside = () => matchOutside(new Date(), weather.reading);
+  const firstId = settings.follow ? outside().scene : settings.scene;
+  let scene: Scene = scenes.find((s) => s.id === firstId) ?? scenes[0]!;
   let started = false;
   let beganAt = -1;
+  /** True when the first gesture is what started the sound. */
+  let startedSound = false;
 
   const app = byId('app');
   const status = byId('status');
@@ -82,8 +114,12 @@ export function startApp(): void {
   };
   /** Night state as last applied by followDay (one reading of the clock per change). */
   let nightNow = isNight();
-  const effectiveDim = () =>
-    settings.nightDim && nightNow ? Math.max(settings.dim, NIGHT_DIM) : settings.dim;
+  /** Darkness and quiet added by the sleep timer in its last ten minutes. */
+  let burn = burnAt(Infinity);
+  const effectiveDim = () => {
+    const dim = settings.nightDim && nightNow ? Math.max(settings.dim, NIGHT_DIM) : settings.dim;
+    return 1 - (1 - dim) * (1 - burn.dim);
+  };
   const applyLook = () => {
     const d = app.dataset;
     d.clockSize = settings.clockSize;
@@ -112,12 +148,25 @@ export function startApp(): void {
     app.style.setProperty('--text-shade', String(scene.textShade));
     themeMeta?.setAttribute('content', mixHex(scene.accent, '#0d0a08', 0.12));
   };
+  /** Keeps the address in step with what is playing, so copying it shares this moment. */
+  const syncAddress = () => {
+    const hash = settings.follow
+      ? ''
+      : formatMoment({
+          scene: scene.id,
+          blend: ids.includes(settings.blend) ? settings.blend : '',
+        });
+    if (location.hash !== hash) {
+      history.replaceState(history.state, '', location.pathname + location.search + hash);
+    }
+  };
 
   // ---- controls --------------------------------------------------------------------
   const btnScenes = byId<HTMLButtonElement>('btn-scenes');
   const btnSound = byId<HTMLButtonElement>('btn-sound');
   const btnFull = byId<HTMLButtonElement>('btn-fullscreen');
   const btnSettings = byId<HTMLButtonElement>('btn-settings');
+  const btnSleep = byId<HTMLButtonElement>('btn-sleep');
   const volume = byId<HTMLInputElement>('volume');
   btnScenes.innerHTML = icons.scenes;
   btnSettings.innerHTML = icons.settings;
@@ -126,10 +175,15 @@ export function startApp(): void {
     btnSettings.title = 'Settings';
   }
 
+  /** Sound is wanted, but the browser is waiting for a first click: don't claim it is playing. */
+  let waitingForSound = false;
   const renderSound = () => {
-    btnSound.innerHTML = settings.sound ? icons.soundOn : icons.soundOff;
+    btnSound.innerHTML = settings.sound && !waitingForSound ? icons.soundOn : icons.soundOff;
     btnSound.setAttribute('aria-pressed', String(settings.sound));
-    btnSound.setAttribute('aria-label', settings.sound ? 'Sound on' : 'Sound off');
+    btnSound.setAttribute(
+      'aria-label',
+      waitingForSound ? 'Start the sound' : settings.sound ? 'Sound on' : 'Sound off',
+    );
     if (fine) btnSound.title = settings.sound ? 'Sound on (S)' : 'Sound off (S)';
     byId('sound').classList.toggle('is-on', settings.sound);
     volume.value = String(Math.round(settings.volume * 100));
@@ -172,6 +226,7 @@ export function startApp(): void {
     const show = !!r && settings.weather;
     weatherEl.hidden = !show;
     app.dataset.showWeather = String(show);
+    followOutside();
     if (!r || !show) return;
     const unit = settings.tempUnit === 'auto' ? defaultUnit() : settings.tempUnit;
     const { label } = describe(r.code);
@@ -179,33 +234,8 @@ export function startApp(): void {
     weatherTemp.textContent = temp;
     weatherCond.textContent = label;
     weatherCond.hidden = !settings.weatherCondition || !label;
-    weatherEl.setAttribute('aria-label', label ? `${temp}, ${label}` : temp);
   };
-  const weather = new WeatherService((r) => renderWeather(r));
 
-  // The one-time question, asked in place a while after the first tap, never on load.
-  const ask = byId('ask');
-  let askTimer = 0;
-  const closeAsk = () => {
-    ask.classList.remove('is-shown');
-    window.setTimeout(() => (ask.hidden = true), 500);
-  };
-  const maybeAskWeather = () => {
-    if (!settings.weather || settings.weatherAsked || weather.place) return;
-    window.clearTimeout(askTimer);
-    askTimer = window.setTimeout(() => {
-      if (!settings.weather || settings.weatherAsked || weather.place) return;
-      ask.hidden = false;
-      requestAnimationFrame(() => ask.classList.add('is-shown'));
-      announce('Hearth can show the local weather. The question is in the corner of the screen.');
-      // Not answered within a minute: leave it for next time (unless someone is on it).
-      const expire = () => {
-        if (ask.contains(document.activeElement)) askTimer = window.setTimeout(expire, 15_000);
-        else closeAsk();
-      };
-      askTimer = window.setTimeout(expire, 60_000);
-    }, ASK_WEATHER_AFTER_MS);
-  };
   /** Settings › Weather, with the city search focused: the way forward without location. */
   const openWeatherSetup = () => {
     sheet.open();
@@ -215,90 +245,130 @@ export function startApp(): void {
       350,
     );
   };
-  const answerAsk = () => {
-    window.clearTimeout(askTimer);
-    closeAsk();
-  };
-  byId('ask-yes').addEventListener('click', async () => {
-    answerAsk();
-    update({ weatherAsked: true });
-    if (!(await weather.useMyLocation())) {
-      toast('Location isn’t available, so choose a city instead.');
-      openWeatherSetup();
-    }
-    settingsView.update(settings);
-  });
-  byId('ask-city').addEventListener('click', () => {
-    answerAsk();
-    update({ weatherAsked: true });
-    openWeatherSetup();
-  });
-  byId('ask-no').addEventListener('click', () => {
-    answerAsk();
-    update({ weatherAsked: true, weather: false });
-  });
-  ask.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
-      e.stopPropagation();
-      byId('ask-no').click();
-    }
-  });
-
   // ---- scene title card -----------------------------------------------------------------
   const titleEl = byId('scene-title');
   let titleTimer = 0;
-  const showTitle = (s: Scene) => {
+  /** The name takes the clock's place for a moment, then the clock comes back. */
+  const showTitle = (s: Scene, line = s.tagline) => {
     titleEl.querySelector('.scene-title__name')!.textContent = s.name;
-    titleEl.querySelector('.scene-title__sub')!.textContent = s.tagline;
+    titleEl.querySelector('.scene-title__sub')!.textContent = line;
     window.clearTimeout(titleTimer);
     titleEl.hidden = false;
-    titleEl.classList.remove('is-shown');
+    app.dataset.titling = '';
     titleTimer = window.setTimeout(() => {
       titleEl.classList.add('is-shown');
       titleTimer = window.setTimeout(() => {
         titleEl.classList.remove('is-shown');
+        delete app.dataset.titling;
         titleTimer = window.setTimeout(() => (titleEl.hidden = true), 1300);
-      }, 2400 + 1200);
+      }, 3400);
     }, 400);
   };
 
-  // ---- sleep timer (this session only) ---------------------------------------------------
-  let sleepEnd: number | null = null;
-  let sleepTimer = 0;
-  let asleep = false;
-  const goToSleep = () => {
-    sleepEnd = null;
-    asleep = true;
-    app.dataset.asleep = '';
-    audio.setEnabled(false, 30); // the saved sound preference stays as it is
-    wakeLock.release(); // the device may now sleep on its normal timeout
-    settingsView.update(settings);
+  // ---- "Outside now": the scene follows the real sky -------------------------------------
+  let followedAt = 0;
+  const outsideBox = byId<HTMLInputElement>('outside');
+  const renderOutside = () => {
+    outsideBox.checked = settings.follow;
+    const r = weather.reading;
+    const label = r ? describe(r.code).label : '';
+    const city = weather.place?.name?.split(',')[0];
+    byId('outside-sub').textContent = !settings.follow
+      ? 'Let the sky where you are choose the place'
+      : label
+        ? `${label}${city ? ` in ${city}` : ' where you are'}`
+        : weather.place
+          ? 'Following the hour'
+          : 'Following the hour. Choose a city for the weather too';
   };
-  const wakeUp = () => {
+  /** Moves to the scene that matches the sky. `now` skips the wait and the slow fade. */
+  async function followOutside(now = false): Promise<void> {
+    renderOutside();
+    if (!settings.follow || asleep || !app.classList.contains('is-ready')) return;
+    if (!now && Date.now() - followedAt < FOLLOW_EVERY_MS) return;
+    const match = outside();
+    const next = scenes.find((s) => s.id === match.scene);
+    if (!next || next.id === scene.id) return;
+    // Never wander into a place that can't play without the network.
+    if (!navigator.onLine && !(await Stage.isCached(next))) return;
+    followedAt = Date.now();
+    setScene(next, { why: match.why, followed: true, ...(now ? {} : { fadeMs: FOLLOW_FADE_MS }) });
+  }
+  outsideBox.addEventListener('change', async () => {
+    update({ follow: outsideBox.checked });
+    if (!settings.follow) return;
+    void followOutside(true);
+    if (weather.place) return;
+    if (await weather.useMyLocation()) settingsView.update(settings);
+    else {
+      toast('Following the hour. For the weather too, choose a city.');
+      openWeatherSetup();
+    }
+  });
+
+  // ---- sleep timer (this session only) ---------------------------------------------------
+  let asleep = false;
+  let lightsOut = 0;
+  /** The event that woke the room does nothing else. */
+  let wokeAt = -1;
+  const burnTo = (left: number | null) => {
+    burn = burnAt(left ?? Infinity);
+    app.classList.toggle('is-burning', burn.dim > 0);
+    app.style.setProperty('--dim', String(effectiveDim()));
+    audio.setDuck(burn.sound, left === null ? 1 : 30);
+  };
+  const renderSleep = () => {
+    btnSleep.hidden = !sleep.armed;
+    if (!sleep.armed) return;
+    const min = sleep.minutesLeft;
+    btnSleep.replaceChildren(
+      h('span', { class: 'flame', html: markFlame, style: `--left:${sleep.share.toFixed(3)}` }),
+      String(min),
+    );
+    btnSleep.setAttribute('aria-label', `Sleep timer: ${min} minutes left`);
+    if (fine) btnSleep.title = `Fades out in ${min} min`;
+  };
+  const sleep = new SleepTimer(
+    (left) => {
+      burnTo(left);
+      renderSleep();
+    },
+    () => {
+      asleep = true;
+      app.dataset.asleep = '';
+      audio.setEnabled(false, 30); // the saved sound preference stays as it is
+      wakeLock.release(); // the device may now sleep on its normal timeout
+      lightsOut = window.setTimeout(() => stage.pause(), LIGHTS_OUT_MS);
+      renderSleep();
+      renderBlend();
+    },
+  );
+  const wakeUp = (e?: Event) => {
     if (!asleep) return;
     asleep = false;
+    wokeAt = e?.timeStamp ?? -1;
+    window.clearTimeout(lightsOut);
     delete app.dataset.asleep;
+    burnTo(null);
     lightRoom();
+    stage.resume();
     audio.setEnabled(settings.sound, 2);
     if (settings.sound) audio.unlock();
     void wakeLock.acquire();
+    void followOutside();
   };
   const setSleep = (minutes: number) => {
-    window.clearTimeout(sleepTimer);
-    sleepEnd = minutes > 0 ? Date.now() + minutes * 60_000 : null;
-    if (sleepEnd) sleepTimer = window.setTimeout(goToSleep, minutes * 60_000);
-    wakeUp();
-    settingsView.update(settings);
-    if (minutes) announce(`Sleep timer: ${minutes} minutes`);
+    sleep.set(minutes);
+    renderBlend();
+    announce(minutes ? `Sleep timer: ${minutes} minutes` : 'Sleep timer off');
+    if (minutes) toast(`Fading out in ${minutes} minutes.`, 3600);
   };
   window.addEventListener('pointerdown', wakeUp, { capture: true });
   window.addEventListener('keydown', wakeUp, { capture: true });
 
   // ---- panels ------------------------------------------------------------------------
   const settingsView = new SettingsView(byId('settings'), {
-    sleep: { set: (m) => setSleep(m), endsAt: () => sleepEnd },
     onShowText: () => toggleText(),
-    sceneId: () => scene.id,
     nightFloor: () => (settings.nightDim && nightNow ? NIGHT_DIM : null),
     scenes,
     wakeLockSupported: wakeLock.supported,
@@ -316,16 +386,32 @@ export function startApp(): void {
       else delete app.dataset.previewing;
     },
   });
-  const tray = new SceneTray(byId('tray-list'), scenes, fine, (s) => {
-    setScene(s);
-    trayPanel.close();
+  const blendBar = new BlendBar(byId('blend'), {
+    scenes,
+    onChange: (patch) => update(patch),
+    onSleep: (m) => setSleep(m),
   });
-  const checkTray = SceneTray.watchOverflow(byId('tray-list'));
+  const renderBlend = () => blendBar.update(settings, scene.id, sleep.minutes);
+  const tray = new SceneTray(byId('tray-list'), scenes, fine, (s, card, byPointer) => {
+    setScene(s, { from: card.getBoundingClientRect() });
+    // After a click, focus is dropped: on the button it would hold the controls on screen.
+    trayPanel.close(!byPointer);
+    if (byPointer) (document.activeElement as HTMLElement | null)?.blur();
+  });
+  const markAway = async () => {
+    const away = new Set<string>();
+    if (!navigator.onLine) {
+      for (const s of scenes) if (!(await Stage.isCached(s))) away.add(s.id);
+    }
+    tray.setAway(away);
+  };
   const trayPanel = new Panel(byId('tray'), btnScenes, (open) => {
     app.classList.toggle('tray-open', open);
     if (open) {
       sheet.close(false);
-      requestAnimationFrame(checkTray);
+      renderOutside();
+      void markAway();
+      byId('tray-list').querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
     }
   });
   let resetTimer = 0;
@@ -336,6 +422,11 @@ export function startApp(): void {
     else resetTimer = window.setTimeout(() => settingsView.reset(), 400);
     if (!open) delete app.dataset.previewing;
   });
+  dragToClose(
+    byId('settings'),
+    () => !fine,
+    () => sheet.close(),
+  );
   const anyPanelOpen = () => trayPanel.isOpen || sheet.isOpen;
   const idle = new IdleHider(
     app,
@@ -347,6 +438,11 @@ export function startApp(): void {
       // Keyboard focus on a control holds it (focus is never thrown away).
       !!byId('controls').querySelector(':focus-visible') ||
       (fine && app.querySelector('.bar')!.matches(':hover')),
+    () => {
+      if (fine || !started || settings.swipeHinted) return;
+      update({ swipeHinted: true });
+      toast('Swipe for another place.', 4200);
+    },
   );
 
   // ---- state changes ---------------------------------------------------------------------
@@ -359,17 +455,20 @@ export function startApp(): void {
     if ('hour12' in patch || 'seconds' in patch || 'date' in patch) clock.setOptions(settings);
     if ('quality' in patch && quality() !== prevQuality) stage.show(scene, quality());
     if ('still' in patch) stage.setStill(settings.still);
-    if ('blend' in patch || 'blendLevel' in patch) applyBlend();
+    if ('blend' in patch || 'blendLevel' in patch) {
+      applyBlend();
+      renderBlend();
+    }
+    if ('blend' in patch || 'follow' in patch) syncAddress();
     if ('nightDim' in patch) followDay(false);
     if ('tempUnit' in patch || 'weatherCondition' in patch) renderWeather();
-    if ('weather' in patch) {
-      if (settings.weather) {
-        weather.start();
-        renderWeather();
-        // Turned on with nowhere to show the weather for: go straight to choosing a place.
-        if (!weather.place && sheet.isOpen) settingsView.open('weather');
-      } else weather.stop();
+    if ('weather' in patch || 'follow' in patch) {
+      if (settings.weather || settings.follow) weather.start();
+      else weather.stop();
+      renderWeather();
     }
+    // Turned on with nowhere to show the weather for: go straight to choosing a place.
+    if (patch.weather && !weather.place && sheet.isOpen) settingsView.open('weather');
     if (!settings.showClock && !settings.date && !settings.weather && !pictureOnlyHinted) {
       pictureOnlyHinted = true;
       toast(
@@ -382,20 +481,35 @@ export function startApp(): void {
     settingsView.update(settings);
   }
 
-  function setScene(next: Scene): void {
-    if (next.id === scene.id) return;
+  function setScene(next: Scene, change: Change = {}): void {
+    // Choosing a place by hand is an answer: stop following the sky.
+    if (!change.followed && settings.follow) update({ follow: false });
+    if (next.id === scene.id) {
+      stage.retry(); // asked for again after it failed to load
+      return;
+    }
     scene = next;
     settings = { ...settings, scene: next.id };
     persist();
     applyScene();
-    stage.show(next, quality());
-    audio.setScene(next, 2);
+    stage.show(next, quality(), {
+      fadeMs: change.fadeMs,
+      from: change.fadeMs || prefersReducedMotion() ? undefined : (change.from ?? centreArch()),
+    });
+    audio.setScene(next, change.fadeMs ? change.fadeMs / 1000 : 2);
     applyBlend();
+    syncAddress();
     settingsView.update(settings);
     tray.setActive(next.id);
-    showTitle(next);
-    announce(next.name);
+    renderBlend();
+    showTitle(next, change.why);
+    announce(change.why ? `${next.name}. ${change.why}` : next.name);
   }
+  /** The next or previous scene (swipes and arrow keys). */
+  const step = (by: 1 | -1) => {
+    const i = scenes.findIndex((s) => s.id === scene.id);
+    setScene(scenes[(i + by + scenes.length) % scenes.length]!);
+  };
 
   function setSound(on: boolean): void {
     settings = { ...settings, sound: on };
@@ -425,6 +539,7 @@ export function startApp(): void {
 
   async function toggleFullscreen(): Promise<void> {
     if (isFullscreen()) {
+      update({ autoFullscreen: false }); // left on purpose: don't force it next time
       await exitFullscreen();
       return;
     }
@@ -437,8 +552,8 @@ export function startApp(): void {
       );
       return;
     }
-    if (!(await enterFullscreen()))
-      toast('The browser blocked full screen. Tap the button once more.');
+    if (await enterFullscreen()) update({ autoFullscreen: true });
+    else toast('The browser blocked full screen. Tap the button once more.');
   }
 
   // ---- first run ---------------------------------------------------------------------------
@@ -463,10 +578,16 @@ export function startApp(): void {
   };
   const leaveWelcome = () => {
     if (welcome.hidden) return;
-    lightRoom();
     welcome.classList.add('is-leaving');
-    window.setTimeout(() => delete app.dataset.welcome, 400);
     window.setTimeout(() => (welcome.hidden = true), 1000);
+    // The arch opens until the place is all around you (stage.css); the clock arrives last.
+    if (prefersReducedMotion()) lightRoom();
+    else {
+      app.classList.add('is-opening', 'is-lit');
+      window.setTimeout(() => app.classList.remove('is-opening'), 1950);
+      window.setTimeout(() => app.classList.remove('is-lit'), 3600);
+    }
+    delete app.dataset.welcome;
   };
 
   /** The first tap: full screen, keep the screen awake, and start sound if it's enabled. */
@@ -474,6 +595,9 @@ export function startApp(): void {
     if (started) return;
     started = true;
     beganAt = e.timeStamp;
+    startedSound = settings.sound && !audio.running;
+    waitingForSound = false;
+    renderSound();
     hint.classList.remove('is-shown');
     window.setTimeout(() => (hint.hidden = true), 600);
     leaveWelcome();
@@ -482,16 +606,26 @@ export function startApp(): void {
       persist();
     }
     const onFullscreenButton = e.target instanceof Node && btnFull.contains(e.target);
-    if (fullscreenSupported() && !isFullscreen() && !onFullscreenButton) void enterFullscreen();
+    if (
+      settings.autoFullscreen &&
+      fullscreenSupported() &&
+      !isFullscreen() &&
+      !onFullscreenButton
+    ) {
+      void enterFullscreen();
+    }
     void wakeLock.acquire();
     audio.unlock(); // fades sound in over 2 s when enabled
-    maybeAskWeather();
   }
 
   // ---- wiring ------------------------------------------------------------------------------
   btnScenes.addEventListener('click', () => trayPanel.toggle());
+  btnSleep.addEventListener('click', () => trayPanel.toggle());
   btnSettings.addEventListener('click', () => sheet.toggle());
-  btnSound.addEventListener('click', () => setSound(!settings.sound));
+  btnSound.addEventListener('click', (e) => {
+    // When this click is what started the sound, it must not also turn it off.
+    if (!(e.timeStamp === beganAt && startedSound)) setSound(!settings.sound);
+  });
   btnFull.addEventListener('click', (e) => {
     if (e.timeStamp === beganAt && isFullscreen()) return;
     void toggleFullscreen();
@@ -526,7 +660,7 @@ export function startApp(): void {
   document.addEventListener('pointerdown', (e) => {
     const t = e.target as Element;
     cancelHold();
-    if (e.pointerType !== 'touch' || anyPanelOpen() || t.closest('.bar, .panel, .ask, .welcome')) {
+    if (e.pointerType !== 'touch' || anyPanelOpen() || t.closest('.bar, .panel, .welcome')) {
       swipe = null;
       return;
     }
@@ -547,10 +681,13 @@ export function startApp(): void {
     const dy = e.clientY - swipe.y;
     const fast = e.timeStamp - swipe.t < 700;
     swipe = null;
+    if (Math.hypot(dx, dy) < 12) {
+      // A tap with the controls already showing puts them away.
+      if (started && !idle.woke && e.timeStamp !== wokeAt) idle.dismiss();
+      return;
+    }
     if (!fast || Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx) * 0.6) return;
-    const i = scenes.findIndex((s) => s.id === scene.id);
-    const next = scenes[(i + (dx < 0 ? 1 : -1) + scenes.length) % scenes.length]!;
-    setScene(next);
+    step(dx < 0 ? 1 : -1);
   });
   document.addEventListener('pointercancel', () => {
     swipe = null;
@@ -572,14 +709,20 @@ export function startApp(): void {
     }
   });
 
+  /** Esc goes back one level in Settings, then closes whatever is open. */
+  const escape = () => {
+    if (sheet.isOpen && settingsView.back()) return;
+    trayPanel.close();
+    sheet.close();
+  };
   if (fine) {
     window.addEventListener('keydown', (e) => {
+      if (e.timeStamp === wokeAt) return;
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
       const target = e.target as HTMLElement;
       if (e.key === 'Escape') {
         if (anyPanelOpen()) {
-          trayPanel.close();
-          sheet.close();
+          escape();
           idle.poke();
         }
         return;
@@ -587,12 +730,15 @@ export function startApp(): void {
       if (!settings.shortcuts || target.closest('#settings')) return;
       if (target.matches('input[type="range"]') && e.key.startsWith('Arrow')) return;
       if (target.matches('input[type="search"], input[type="text"]')) return;
+      if (target.matches('input[type="radio"]') && e.key.startsWith('Arrow')) return;
       if (/^[1-9]$/.test(e.key)) {
         const s = scenes[Number(e.key) - 1];
         if (s) setScene(s);
+      } else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !anyPanelOpen()) {
+        step(e.key === 'ArrowRight' ? 1 : -1);
       } else if (e.key === 's' || e.key === 'S') {
         // As the first gesture with sound saved on, S means "start the sound" (begin() did that).
-        if (!(e.timeStamp === beganAt && settings.sound)) setSound(!settings.sound);
+        if (!(e.timeStamp === beganAt && startedSound)) setSound(!settings.sound);
       } else if (e.key === 'f' || e.key === 'F') {
         // If this key press was the first gesture, begin() already asked for full screen.
         if (e.timeStamp !== beganAt) void toggleFullscreen();
@@ -603,16 +749,18 @@ export function startApp(): void {
     });
   } else {
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && anyPanelOpen()) {
-        trayPanel.close();
-        sheet.close();
-      }
+      if (e.key === 'Escape' && anyPanelOpen()) escape();
     });
   }
 
   let leftFullscreenAt = -1e9;
   onFullscreenChange(() => {
-    if (!isFullscreen()) leftFullscreenAt = performance.now();
+    if (!isFullscreen()) {
+      leftFullscreenAt = performance.now();
+      // Esc on a laptop is as deliberate as the button. (Tablets also leave it by themselves
+      // when the screen turns off, which says nothing about what someone wants.)
+      if (fine && document.visibilityState === 'visible') update({ autoFullscreen: false });
+    }
     renderFullscreen();
     wakeLock.refresh();
   });
@@ -629,7 +777,9 @@ export function startApp(): void {
       // The browser may drop full screen just before the page is hidden.
       wasFullscreen = isFullscreen() || performance.now() - leftFullscreenAt < 1500;
       stage.pause();
-      audio.suspend();
+      // On a laptop, sound carries on behind another tab or window: rain while you work. The
+      // browser's own speaker icon on the tab stops it. A tablet has no such thing, so it rests.
+      if (!fine) audio.suspend();
     } else {
       if (wasFullscreen && !isFullscreen()) {
         window.addEventListener('click', restoreFullscreen, { capture: true, once: true });
@@ -637,7 +787,8 @@ export function startApp(): void {
       clock.resync();
       followDay();
       weather.wake();
-      stage.resume();
+      sleep.tick();
+      if (!asleep) stage.resume();
       audio.resume();
       wakeLock.refresh();
     }
@@ -650,6 +801,22 @@ export function startApp(): void {
   window.addEventListener('focus', () => {
     clock.resync();
     followDay();
+  });
+
+  window.addEventListener('online', () => {
+    stage.retry();
+    audio.retry();
+    weather.wake();
+    void markAway();
+  });
+  window.addEventListener('offline', () => void markAway());
+  // Someone pasted or edited a moment in the address bar while Hearth was open.
+  window.addEventListener('hashchange', () => {
+    const m = parseMoment(location.hash, ids);
+    const next = m && scenes.find((s) => s.id === m.scene);
+    if (!m || !next) return syncAddress();
+    update({ blend: m.blend });
+    setScene(next);
   });
 
   // ---- first paint ------------------------------------------------------------------------
@@ -666,6 +833,7 @@ export function startApp(): void {
   let lastHour = '';
   let fadeTimer = 0;
   const followDay = (slow = true) => {
+    void followOutside();
     const now = new Date();
     const band = lightBand(now);
     const night = isNight(now);
@@ -685,7 +853,7 @@ export function startApp(): void {
     applyLook();
     settingsView.update(settings);
   };
-  window.setInterval(followDay, 60_000);
+  window.setInterval(() => followDay(), 60_000);
   followDay();
   // Keep the screen awake from the start; browsers that insist on a gesture get it on the
   // first tap (begin) instead.
@@ -695,22 +863,48 @@ export function startApp(): void {
   audio.setVolume(settings.volume);
   audio.setEnabled(settings.sound, 0);
   clock.start();
-  if (settings.weather) weather.start(); // a known place shows at once; never prompts
+  renderBlend();
+  syncAddress();
+  // A known place shows at once; this never prompts.
+  if (settings.weather || settings.follow) weather.start();
 
   // Reveal the text once its typeface is ready, so it never visibly swaps fonts.
-  const reveal = () => app.classList.add('is-ready');
+  const reveal = () => {
+    app.classList.add('is-ready');
+    renderOutside();
+  };
   Promise.race([
-    document.fonts?.load('200 96px "Inter Variable"') ?? Promise.resolve(),
+    document.fonts?.load(`300 96px ${getComputedStyle(app).getPropertyValue('--face')}`) ??
+      Promise.resolve(),
     new Promise((r) => window.setTimeout(r, 1500)),
   ]).then(reveal, reveal);
 
-  if (showWelcome) {
-    byId('begin').focus({ preventScroll: true });
-  } else if (settings.sound) {
-    hint.hidden = false;
-    requestAnimationFrame(() => hint.classList.add('is-shown'));
+  // Sound was on last time. Some browsers let a familiar site play at once; the rest want a
+  // click first, so say exactly that instead of showing a speaker that isn't playing.
+  if (!showWelcome && settings.sound) {
+    const invite = () => {
+      if (started) return;
+      waitingForSound = true;
+      renderSound();
+      hint.textContent = fine ? 'Click for sound' : 'Tap for sound';
+      hint.hidden = false;
+      requestAnimationFrame(() => hint.classList.add('is-shown'));
+    };
+    if (fine) void audio.tryAutostart().then((ok) => ok || invite());
+    else invite();
   }
-  void idle;
+}
+
+/** Where a scene opens from when no card was tapped: a tall arch in the middle of the screen. */
+function centreArch(): Box {
+  const width = Math.min(window.innerWidth * 0.34, window.innerHeight * 0.36);
+  const height = width * 1.25;
+  return {
+    width,
+    height,
+    left: (window.innerWidth - width) / 2,
+    top: (window.innerHeight - height) / 2,
+  };
 }
 
 /** Mixes two #rrggbb colours (t = share of a). */

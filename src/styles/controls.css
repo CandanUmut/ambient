@@ -133,6 +133,41 @@
   opacity: 1;
 }
 
+/* ---- the sleep timer's flame: in the bar only while it burns ------------------------------ */
+.btn--sleep {
+  grid-auto-flow: column;
+  gap: 6px;
+  width: auto !important;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+}
+.flame {
+  display: block;
+  width: 14px;
+  height: 19px;
+  color: var(--accent);
+  transform-origin: 50% 100%;
+  transform: scaleY(calc(0.35 + 0.65 * var(--left, 1)));
+  transition: transform 1s var(--ease);
+}
+.flame svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+@media (max-width: 480px) {
+  .btn--sleep:not([hidden]) ~ .sound.is-on .volume {
+    width: 60px;
+  }
+  .btn--sleep:not([hidden]) ~ .sound .volume .range {
+    width: 48px;
+    margin-right: 8px;
+  }
+}
+
 .volume .range {
   width: 92px;
   margin: 0 12px 0 4px;
@@ -208,30 +243,37 @@
   outline-offset: 3px;
 }
 
-/* ---- "Tap to begin" (returning visits that need a tap for sound) --------------------------- */
+/* ---- "Tap for sound" (returning visits: browsers want a gesture before sound) -------------- */
 .hint {
   position: absolute;
   left: 50%;
-  bottom: calc(var(--bar-bottom) + var(--bar-height) + 24px);
+  bottom: calc(var(--bar-bottom) + var(--bar-height) + 16px);
   translate: -50% 0;
   height: 40px;
-  padding: 0 20px 0 calc(20px + 0.3em);
+  padding: 0 18px;
   display: grid;
   place-items: center;
   border-radius: 999px;
-  background: rgb(255 244 232 / 0.07);
+  background: var(--glass);
   box-shadow: inset 0 0 0 1px var(--hairline);
   -webkit-backdrop-filter: blur(16px);
   backdrop-filter: blur(16px);
-  font-size: 0.75rem;
-  font-weight: 550;
-  letter-spacing: var(--caps-track);
-  text-transform: uppercase;
+  font-size: 0.875rem;
+  font-weight: 500;
   white-space: nowrap;
   color: var(--ink);
   pointer-events: none;
   opacity: 0;
   transition: opacity 900ms var(--ease);
+}
+/* Portrait: the clock's lines sit right above the bar, so messages go elsewhere. */
+@media (max-aspect-ratio: 5/4) {
+  .hint {
+    bottom: 50%;
+  }
+  .app[data-clock-position='center'] .hint {
+    bottom: calc(var(--bar-bottom) + var(--bar-height) + 16px);
+  }
 }
 
 .hint.is-shown {
@@ -244,6 +286,7 @@
   left: 50%;
   bottom: calc(var(--bar-bottom) + var(--bar-height) + 20px);
   translate: -50% 8px;
+  width: max-content;
   max-width: min(92vw, 30rem);
   padding: 0.7rem 1.1rem;
   border-radius: 999px;
@@ -265,6 +308,13 @@
     visibility 0s linear 300ms;
 }
 
+@media (max-aspect-ratio: 5/4) {
+  .app:not([data-clock-position='top-left']) .toast {
+    top: max(24px, calc(env(safe-area-inset-top, 0px) + 12px));
+    bottom: auto;
+  }
+}
+
 .toast.is-shown {
   opacity: 1;
   visibility: visible;
@@ -272,94 +322,6 @@
   transition:
     opacity 300ms var(--ease),
     translate 300ms var(--ease);
-}
-
-/* ---- scene title card: the name fades in like a film title ------------------------------- */
-.scene-title {
-  position: absolute;
-  top: max(5vmin, 24px);
-  left: 0;
-  right: 0;
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  text-align: center;
-  pointer-events: none;
-  opacity: 0;
-  transform: translateY(4px);
-  transition:
-    opacity 1200ms var(--ease-inout),
-    transform 1200ms var(--ease-inout);
-}
-/* With the clock in the top-left corner, the title card announces from the bottom instead. */
-.app[data-clock-position='top-left'] .scene-title {
-  top: auto;
-  /* Above the bar, which shares the bottom centre. */
-  bottom: calc(var(--bar-bottom) + var(--bar-height) + 24px);
-}
-.scene-title.is-shown {
-  opacity: 1;
-  transform: none;
-}
-.scene-title__name {
-  font-family: 'Fraunces Variable', Georgia, serif;
-  font-variation-settings: 'SOFT' 100;
-  font-size: clamp(1.125rem, 2.6vmin, 1.5rem);
-  font-weight: 380;
-  letter-spacing: 0.01em;
-  color: var(--ink);
-  text-shadow:
-    0 1px 2px rgb(0 0 0 / 0.3),
-    0 2px 24px rgb(0 0 0 / 0.5);
-}
-.scene-title__sub {
-  font-variation-settings: 'opsz' 14;
-  font-size: 0.75rem;
-  font-weight: 550;
-  letter-spacing: var(--caps-track);
-  text-transform: uppercase;
-  color: var(--ink-2);
-  text-shadow: 0 1px 12px rgb(0 0 0 / 0.6);
-}
-
-/* ---- the one-time weather question ------------------------------------------------------- */
-.ask {
-  position: absolute;
-  z-index: 3;
-  right: max(var(--edge), env(safe-area-inset-right));
-  bottom: var(--edge-b);
-  display: grid;
-  gap: 10px;
-  max-width: min(86vw, 20rem);
-  padding: 14px 16px 10px 18px;
-  border-radius: var(--r-m);
-  background: var(--glass-strong);
-  -webkit-backdrop-filter: blur(24px) saturate(1.3);
-  backdrop-filter: blur(24px) saturate(1.3);
-  border: 1px solid var(--hairline-accent);
-  box-shadow: 0 18px 50px -12px rgb(0 0 0 / 0.6);
-  font-size: 0.9375rem;
-  line-height: 1.45;
-  opacity: 0;
-  transform: translateY(8px);
-  transition:
-    opacity 600ms var(--ease),
-    transform 600ms var(--ease);
-}
-.app[data-clock-position='top-left'] .ask,
-.app[data-clock-position='center'] .ask {
-  top: var(--edge);
-  bottom: auto;
-}
-.ask.is-shown {
-  opacity: 1;
-  transform: none;
-}
-.ask__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-left: -10px;
 }
 
 /* ---- text buttons (shared) ---------------------------------------------------------------- */
@@ -434,67 +396,93 @@
   left: 0;
   right: 0;
   margin-inline: auto;
-  width: max-content;
+  width: min(1040px, calc(100vw - 24px));
   bottom: calc(var(--bar-bottom) + var(--bar-height) + 12px);
-  max-width: calc(100vw - 24px);
-  padding: 10px;
+  max-height: calc(100dvh - var(--bar-bottom) - var(--bar-height) - 24px);
+  padding: 14px;
   border-radius: var(--r-l);
-}
-
-.tray__list {
-  display: flex;
-  gap: var(--s2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   scrollbar-width: none;
 }
-
-.tray__list.is-clipped {
-  mask-image: linear-gradient(90deg, #000 0 88%, transparent);
-}
-
-.tray__list::-webkit-scrollbar {
+.tray::-webkit-scrollbar {
   display: none;
 }
 
-.tray__list > li {
-  scroll-snap-align: start;
+/* "Outside now": the one choice that makes the others for you. */
+.outside {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s4);
+  padding: 4px 8px 12px;
+  cursor: pointer;
+}
+.outside__text {
+  display: grid;
+  gap: 1px;
+}
+.outside__name,
+.card__name {
+  font-family: 'Fraunces Variable', Georgia, serif;
+  font-variation-settings: 'SOFT' 100;
+}
+.outside__name {
+  font-size: 1.1875rem;
+  font-weight: 420;
+}
+.outside__sub {
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+
+.tray__list {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--s1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .card {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  width: clamp(148px, 22vw, 184px);
-  padding: 6px 6px 10px;
+  width: 100%;
+  height: 100%;
+  padding: 8px 8px 10px;
   border: 0;
   border-radius: 18px;
   background: transparent;
   color: var(--ink);
   text-align: left;
-  transition: background-color var(--t-fast) var(--ease);
-}
-
-@media (hover: hover) {
-  .card:hover {
-    background: var(--hover);
-  }
 }
 
 .card__img {
   display: block;
   width: 100%;
   height: auto;
-  /* Through the alcove: each scene is seen through the mark's arched window. */
-  aspect-ratio: 4 / 3;
+  /* Through the alcove: a true half circle on straight walls, like the mark. */
+  aspect-ratio: 4 / 5;
   object-fit: cover;
-  border-radius: 48% 48% 12px 12px / 34% 34% 12px 12px;
+  border-radius: 999px 999px 10px 10px;
   background: #1a130f;
   box-shadow: 0 0 0 1px var(--hairline);
-  transition: box-shadow var(--t-ui) var(--ease);
+  transition:
+    box-shadow var(--t-ui) var(--ease),
+    transform 600ms var(--ease);
+}
+
+/* Leaning towards a window. */
+@media (hover: hover) {
+  .card:hover .card__img {
+    transform: translateY(-4px);
+    box-shadow:
+      0 0 0 1px var(--hairline),
+      0 14px 30px -12px color-mix(in oklab, var(--card-accent) 60%, transparent);
+  }
 }
 
 .card[aria-current='true'] .card__img {
@@ -502,12 +490,16 @@
     0 0 0 2px #120d0a,
     0 0 0 3.5px var(--card-accent);
 }
+.card.is-away .card__img {
+  filter: grayscale(0.7);
+  opacity: 0.45;
+}
 
 .card__label {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--s2);
+  gap: var(--s1);
   padding-inline: 4px;
 }
 
@@ -518,24 +510,18 @@
 }
 
 .card__name {
-  font-family: 'Fraunces Variable', Georgia, serif;
-  font-variation-settings: 'SOFT' 100;
   font-size: 1rem;
   font-weight: 400;
-  letter-spacing: 0;
-  color: var(--ink);
+  line-height: 1.2;
+}
+.card:not([aria-current='true']) .card__name {
+  color: var(--ink-2);
 }
 
 .card__sub {
-  overflow: hidden;
   font-size: 0.75rem;
+  line-height: 1.35;
   color: var(--ink-3);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.card:not([aria-current='true']) .card__name {
-  color: var(--ink-2);
 }
 
 .card__key {
@@ -550,15 +536,130 @@
 .card:focus-visible .card__key {
   opacity: 1;
 }
-/* The scene that is playing gets a quiet dot in its accent. */
-.card[aria-current='true'] .card__sub::before {
-  content: '';
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  margin: 0 6px 1px 0;
-  border-radius: 50%;
-  background: var(--card-accent);
+
+/* ---- under the scenes: a second sound, and when it all fades ------------------------------- */
+.blend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px var(--s5);
+  margin-top: var(--s2);
+  padding: 12px 8px 2px;
+  border-top: 1px solid var(--hairline);
+}
+.blend__group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) 14px;
+}
+.blend__label {
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+}
+.blend__chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.blend__level {
+  display: flex;
+  width: 116px;
+  padding-inline: 8px;
+}
+.blend__level .range {
+  width: 100%;
+}
+.chip-btn {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  transition:
+    background-color var(--t-fast) var(--ease),
+    color var(--t-fast) var(--ease);
+}
+@media (hover: hover) {
+  .chip-btn:hover {
+    background: var(--hover);
+  }
+}
+.chip-btn[aria-pressed='true'] {
+  padding-left: 10px;
+  background: color-mix(in oklab, var(--accent) 24%, rgb(255 255 255 / 0.06));
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 55%, transparent);
+  color: var(--ink);
+}
+.chip-btn[aria-pressed='true'] .chip__check {
+  width: 18px;
+  margin-right: 4px;
+  opacity: 1;
+  color: var(--accent);
+}
+
+/* Phones: every place in one look, two rows of three, no scrolling sideways. */
+@media (max-width: 720px) and (orientation: portrait) {
+  .tray__list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .card {
+    gap: 6px;
+    padding: 6px;
+  }
+  .card__img {
+    aspect-ratio: 1;
+  }
+  .card__label {
+    justify-content: center;
+    text-align: center;
+  }
+  .card__name {
+    font-size: 0.9375rem;
+  }
+  .card:not(.is-away) .card__sub {
+    display: none;
+  }
+  .blend__group {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .blend__group--sound {
+    justify-content: flex-start;
+  }
+  .chip-btn {
+    padding-inline: 11px;
+  }
+}
+/* Phones on their side, and short windows: shorter windows into each place. */
+@media (max-height: 620px) and (orientation: landscape) {
+  .card__img {
+    aspect-ratio: 1.4;
+  }
+  .card {
+    gap: 6px;
+    padding-block: 6px;
+  }
+  .outside {
+    padding-bottom: 4px;
+  }
+  .outside__sub {
+    display: none;
+  }
+  .card__sub {
+    display: none;
+  }
+}
+.app[data-input='touch'] .chip-btn {
+  height: 44px;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -49,3 +49,29 @@ export const currentScene = (page: Page) =>
     const layers = document.querySelectorAll<HTMLElement>('.layer');
     return layers[layers.length - 1]?.style.backgroundImage ?? '';
   });
+
+/** The settings as saved. */
+export const stored = (page: Page) =>
+  page.evaluate(
+    () => JSON.parse(localStorage.getItem('hearth:v1') ?? '{}') as Record<string, unknown>,
+  );
+
+/** A place for the weather, so nothing has to ask for one. */
+export async function seedPlace(page: Page, reading: unknown = null): Promise<void> {
+  await page.addInitScript((r) => {
+    if (localStorage.getItem('hearth:weather')) return;
+    localStorage.setItem(
+      'hearth:weather',
+      JSON.stringify({ lat: 59.91, lon: 10.75, name: 'Oslo, Norway', reading: r }),
+    );
+  }, reading);
+}
+
+/** An Open-Meteo answer for 20 December 2026, with the sun up between two whole hours. */
+export function sky(code: number, rise: number, set: number, temp = 2.4) {
+  const at = (h: number) => new Date(2026, 11, 20, h).getTime() / 1000;
+  return {
+    current: { temperature_2m: temp, weather_code: code, is_day: 1 },
+    daily: { sunrise: [at(rise)], sunset: [at(set)] },
+  };
+}
