@@ -43,8 +43,7 @@
   --t-fast: 200ms;
   --t-ui: 320ms;
   --t-slow: 400ms;
-  /* One voice for spaced capitals: on the picture, and in panels. */
-  --caps-track: 0.2em;
+  /* Spaced capitals in panels. */
   --label-track: 0.14em;
   --t-scene: 1200ms;
 

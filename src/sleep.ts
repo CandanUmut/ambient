@@ -69,7 +69,7 @@ export class SleepTimer {
       this.onEnd();
       return;
     }
-    this.onTick(left);
     this.timer = window.setTimeout(this.tick, Math.min(TICK_MS, left));
+    this.onTick(left);
   };
 }

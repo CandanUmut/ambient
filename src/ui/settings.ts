@@ -689,7 +689,7 @@ export class SettingsView {
       h(
         'p',
         { class: 'note' },
-        'Your location stays on this device, rounded to about a kilometer. Weather from Open-Meteo, refreshed every 30 minutes.',
+        'Your location is rounded to about a kilometer, kept on this device, and sent only to Open-Meteo, where the weather comes from.',
       ),
     );
   }

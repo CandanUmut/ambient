@@ -172,6 +172,8 @@ export class WeatherService {
   constructor(
     private readonly render: (r: Reading | null) => void,
     private readonly onPlace: () => void = () => undefined,
+    /** Whether to stay up to date while the page is hidden (sound playing behind a tab). */
+    private readonly whileHidden: () => boolean = () => false,
   ) {}
 
   get place(): Place | null {
@@ -260,7 +262,8 @@ export class WeatherService {
 
   private schedule(): void {
     window.clearTimeout(this.timer);
-    if (!this.active || document.visibilityState !== 'visible') return;
+    if (!this.active) return;
+    if (document.visibilityState !== 'visible' && !this.whileHidden()) return;
     this.timer = window.setTimeout(() => void this.refresh(), REFRESH_MS);
   }
 }

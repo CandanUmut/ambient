@@ -20,6 +20,7 @@ export class BlendBar {
   private readonly levelBox: HTMLElement;
   private readonly sleep: HTMLInputElement[] = [];
   private blend = '';
+  private sleepMinutes = 0;
 
   constructor(root: HTMLElement, o: BlendOptions) {
     const chips = o.scenes.map((s) => {
@@ -58,6 +59,10 @@ export class BlendBar {
           'aria-label': m ? `${m} minutes` : 'Off',
         });
         input.addEventListener('change', () => input.checked && o.onSleep(m));
+        // Choosing the same length again starts it over.
+        input.addEventListener('click', () => {
+          if (m && m === this.sleepMinutes) o.onSleep(m);
+        });
         this.sleep.push(input);
         return h('label', { class: 'seg__opt' }, input, h('span', {}, m ? String(m) : 'Off'));
       }),
@@ -96,6 +101,7 @@ export class BlendBar {
     this.level.value = String(pct);
     this.level.setAttribute('aria-valuetext', `${pct} percent`);
     paintRange(this.level);
+    this.sleepMinutes = sleepMinutes;
     for (const i of this.sleep) i.checked = Number(i.value) === sleepMinutes;
   }
 }

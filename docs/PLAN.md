@@ -119,7 +119,8 @@ still happens, instantly), video still plays.
   Only the active scene (and the one fading out) stay decoded; others are released.
   Opus/WebM chosen when `canPlayType` supports it, else AAC/M4A.
 - Wake Lock while visible; re-acquired on `visibilitychange` and `fullscreenchange`.
-- Hidden page: pause video, suspend `AudioContext`. Visible again: resume with short fades.
+- Hidden page: pause video, and on touch devices suspend `AudioContext` (on laptops the sound
+  carries on behind another tab). Visible again: resume with short fades.
 - Offline: app shell + posters precached; each scene's video (chosen quality) and audio are cached
   on first play. The app issues one full `fetch()` of the video so a complete 200 response lands in the
   cache; later `Range` requests from `<video>` are sliced from it by Workbox's RangeRequestsPlugin.

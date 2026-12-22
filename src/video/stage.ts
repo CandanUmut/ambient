@@ -98,7 +98,10 @@ export class Stage {
           base.el.classList.add('is-leaving');
         } else {
           el.style.transitionDuration = `${ms}ms`;
-          requestAnimationFrame(() => el.classList.add('is-shown'));
+          // Behind another tab nothing is painted, so there is no fade to see (or to wait for).
+          if (document.hidden) el.classList.add('no-transition');
+          void el.offsetWidth; // start the fade from the hidden state
+          el.classList.add('is-shown');
         }
         window.setTimeout(() => {
           if (this.top !== layer) return;

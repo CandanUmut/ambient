@@ -57,22 +57,26 @@ function luminance(hex: string): number {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-export function startApp(): void {
+/** Starts Hearth. `busy()` is true while a reload would be heard or would lose a sleep timer. */
+export function startApp(): { busy: () => boolean } {
   const scenes = loadScenes();
   const ids = scenes.map((s) => s.id);
   let settings: Settings = loadSettings();
 
   // A moment in the address (#fireplace+rain) wins over what was playing last time.
   const savedMoment = () => formatMoment({ scene: settings.scene, blend: settings.blend });
-  const linked = location.hash === savedMoment() ? null : parseMoment(location.hash, ids);
+  const isSaved = !settings.follow && location.hash === savedMoment();
+  const linked = isSaved ? null : parseMoment(location.hash, ids);
   if (linked) settings = { ...settings, ...linked, follow: false };
 
   const weather = new WeatherService(
     (r) => renderWeather(r),
     () => (followedAt = 0), // a new place: match its sky at once
+    () => fine && settings.follow,
   );
   const outside = () => matchOutside(new Date(), weather.reading);
-  const firstId = settings.follow ? outside().scene : settings.scene;
+  // Offline, start where we were: followOutside() only moves to places that can play.
+  const firstId = settings.follow && navigator.onLine ? outside().scene : settings.scene;
   let scene: Scene = scenes.find((s) => s.id === firstId) ?? scenes[0]!;
   let started = false;
   let beganAt = -1;
@@ -291,26 +295,30 @@ export function startApp(): void {
     if (!next || next.id === scene.id) return;
     // Never wander into a place that can't play without the network.
     if (!navigator.onLine && !(await Stage.isCached(next))) return;
+    if (!settings.follow || asleep) return; // changed while we were looking
     followedAt = Date.now();
     setScene(next, { why: match.why, followed: true, ...(now ? {} : { fadeMs: FOLLOW_FADE_MS }) });
   }
   outsideBox.addEventListener('change', async () => {
+    followedAt = Date.now(); // so the update itself doesn't start the slow, unprompted fade
     update({ follow: outsideBox.checked });
     if (!settings.follow) return;
     void followOutside(true);
     if (weather.place) return;
-    if (await weather.useMyLocation()) settingsView.update(settings);
-    else {
-      toast('Following the hour. For the weather too, choose a city.');
-      openWeatherSetup();
-    }
+    const found = await weather.useMyLocation();
+    settingsView.update(settings);
+    // The browser's question can stay open for a while; only carry on if this is still wanted.
+    if (found || !settings.follow) return;
+    toast('Following the hour. For the weather too, choose a city.');
+    if (trayPanel.isOpen) openWeatherSetup();
   });
 
   // ---- sleep timer (this session only) ---------------------------------------------------
   let asleep = false;
   let lightsOut = 0;
-  /** The event that woke the room does nothing else. */
+  /** The key or tap that wakes the room does nothing else. */
   let wokeAt = -1;
+  let wakingTap = false;
   const burnTo = (left: number | null) => {
     burn = burnAt(left ?? Infinity);
     app.classList.toggle('is-burning', burn.dim > 0);
@@ -344,7 +352,9 @@ export function startApp(): void {
     },
   );
   const wakeUp = (e?: Event) => {
+    if (e?.type === 'pointerdown') wakingTap = asleep;
     if (!asleep) return;
+    if (e?.type === 'keydown') e.preventDefault(); // no button press either
     asleep = false;
     wokeAt = e?.timeStamp ?? -1;
     window.clearTimeout(lightsOut);
@@ -365,6 +375,16 @@ export function startApp(): void {
   };
   window.addEventListener('pointerdown', wakeUp, { capture: true });
   window.addEventListener('keydown', wakeUp, { capture: true });
+  window.addEventListener(
+    'click',
+    (e) => {
+      if (!wakingTap || e.detail === 0) return;
+      wakingTap = false;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    },
+    { capture: true },
+  );
 
   // ---- panels ------------------------------------------------------------------------
   const settingsView = new SettingsView(byId('settings'), {
@@ -590,16 +610,20 @@ export function startApp(): void {
     delete app.dataset.welcome;
   };
 
+  const hideHint = () => {
+    hint.classList.remove('is-shown');
+    window.setTimeout(() => (hint.hidden = true), 600);
+  };
+
   /** The first tap: full screen, keep the screen awake, and start sound if it's enabled. */
   function begin(e: Event): void {
     if (started) return;
     started = true;
     beganAt = e.timeStamp;
-    startedSound = settings.sound && !audio.running;
+    startedSound = waitingForSound || (settings.sound && !audio.running);
     waitingForSound = false;
     renderSound();
-    hint.classList.remove('is-shown');
-    window.setTimeout(() => (hint.hidden = true), 600);
+    hideHint();
     leaveWelcome();
     if (!settings.visited) {
       settings = { ...settings, visited: true };
@@ -660,7 +684,12 @@ export function startApp(): void {
   document.addEventListener('pointerdown', (e) => {
     const t = e.target as Element;
     cancelHold();
-    if (e.pointerType !== 'touch' || anyPanelOpen() || t.closest('.bar, .panel, .welcome')) {
+    if (
+      e.pointerType !== 'touch' ||
+      wakingTap ||
+      anyPanelOpen() ||
+      t.closest('.bar, .panel, .welcome')
+    ) {
       swipe = null;
       return;
     }
@@ -683,7 +712,7 @@ export function startApp(): void {
     swipe = null;
     if (Math.hypot(dx, dy) < 12) {
       // A tap with the controls already showing puts them away.
-      if (started && !idle.woke && e.timeStamp !== wokeAt) idle.dismiss();
+      if (started && !idle.woke) idle.dismiss();
       return;
     }
     if (!fast || Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx) * 0.6) return;
@@ -871,7 +900,7 @@ export function startApp(): void {
   // Reveal the text once its typeface is ready, so it never visibly swaps fonts.
   const reveal = () => {
     app.classList.add('is-ready');
-    renderOutside();
+    void followOutside(); // the weather may have arrived first
   };
   Promise.race([
     document.fonts?.load(`300 96px ${getComputedStyle(app).getPropertyValue('--face')}`) ??
@@ -890,9 +919,18 @@ export function startApp(): void {
       hint.hidden = false;
       requestAnimationFrame(() => hint.classList.add('is-shown'));
     };
+    // A page opened in a background tab may be allowed to play only once it is looked at.
+    audio.onRunning = () => {
+      if (started || !waitingForSound) return;
+      waitingForSound = false;
+      renderSound();
+      hideHint();
+    };
     if (fine) void audio.tryAutostart().then((ok) => ok || invite());
     else invite();
   }
+
+  return { busy: () => sleep.armed || (fine && audio.running) };
 }
 
 /** Where a scene opens from when no card was tapped: a tall arch in the middle of the screen. */
