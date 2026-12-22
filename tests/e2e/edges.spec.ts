@@ -120,7 +120,36 @@ test('choosing the same sleep length again starts it over', async ({ page }) => 
   const thirty = page.locator('.seg__opt:has(input[value="30"])').last();
   await thirty.click();
   await page.clock.runFor(20 * 60_000);
-  await expect(page.locator('#btn-sleep')).toHaveText('10');
+  await expect(page.locator('#btn-sleep')).toHaveText('10 min');
   await thirty.click();
-  await expect(page.locator('#btn-sleep')).toHaveText('30');
+  await expect(page.locator('#btn-sleep')).toHaveText('30 min');
+});
+
+test('adding a sound while it is quiet turns the sound on', async ({ page }) => {
+  await seed(page, { visited: true, weather: false, sound: false });
+  await page.goto('./');
+  await page.locator('#btn-scenes').click();
+  await page.getByRole('button', { name: 'Rain', exact: true }).click();
+  await expect(page.locator('#btn-sound')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('long after the light is out the arch closes; waking opens it again', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 11, 20, 14, 0, 0) });
+  await seed(page, { visited: true, weather: false });
+  await page.goto('./');
+  await page.locator('#btn-scenes').click();
+  await page.getByRole('radio', { name: '30 minutes' }).check();
+  await page.keyboard.press('Escape');
+  await page.clock.runFor(30 * 60_000 + 1000);
+  await page.clock.runFor(61_000);
+  const app = page.locator('#app');
+  const clip = () => page.locator('#stage').evaluate((e) => getComputedStyle(e).clipPath);
+  await expect(app).toHaveAttribute('data-closed', '');
+  expect(await clip()).toMatch(/^inset\(/);
+  await page.mouse.click(400, 300);
+  await expect(app).not.toHaveAttribute('data-closed', '');
+  await page.clock.runFor(2500);
+  expect(await clip()).toBe('none');
+  await expect(page.locator('#bar')).toBeVisible();
+  await expect(page.locator('.clock-frame')).toHaveCSS('opacity', '1');
 });

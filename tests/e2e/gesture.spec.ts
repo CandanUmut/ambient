@@ -32,6 +32,14 @@ test.describe('returning with sound on, before any gesture', () => {
   });
 });
 
+test('Enter on the welcome screen begins with sound', async ({ page }) => {
+  await trackAudio(page);
+  await page.goto('./');
+  await page.keyboard.press('Enter');
+  await expect.poll(() => audioState(page)).toBe('running');
+  await expect(page.locator('#btn-sound')).toHaveAttribute('aria-pressed', 'true');
+});
+
 test('leaving full screen is remembered', async ({ page }) => {
   await seed(page, { visited: true, weather: false });
   await page.goto('./');

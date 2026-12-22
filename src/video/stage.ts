@@ -127,15 +127,19 @@ export class Stage {
     const inset = [y(r.top), w - x(r.left + r.width), h - y(r.top + r.height), x(r.left)]
       .map((v) => `${v.toFixed(1)}px`)
       .join(' ');
+    // It ends as a larger arch whose curve has passed outside the corners of the screen, so what
+    // you step through is an arch from the first frame to the last.
+    const px = (n: number) => `${(n * w).toFixed(1)}px`;
+    const open = `inset(${px(-0.2)} ${px(-0.25)} ${px(-0.04)} round ${px(0.75)} ${px(0.75)} 0px 0px)`;
     el.classList.add('is-shown', 'no-transition');
     const timing = { duration: OPEN_MS, easing: 'cubic-bezier(0.5, 0, 0.15, 1)' };
     el.animate(
       [
         {
-          clipPath: `inset(${inset} round ${arch}px ${arch}px 8px 8px)`,
+          clipPath: `inset(${inset} round ${arch}px ${arch}px 0px 0px)`,
           transform: `scale(${OPEN_ZOOM})`,
         },
-        { clipPath: 'inset(0px round 0px 0px 0px 0px)', transform: 'none' },
+        { clipPath: open, transform: 'none' },
       ],
       timing,
     );

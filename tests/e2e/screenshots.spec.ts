@@ -187,3 +187,28 @@ test.describe('tablet panels', () => {
     await page.screenshot({ path: `${OUT}/welcome-tablet.jpg`, quality: 82 });
   });
 });
+
+test.describe('phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  test('phone welcome, scene picker and snow', async ({ page }) => {
+    await page.clock.install({ time: new Date(2026, 11, 20, 21, 41, 0) });
+    await page.clock.resume();
+    await withWeather(page);
+    await page.goto('./');
+    await page.waitForTimeout(4500);
+    await page.screenshot({ path: `${OUT}/welcome-phone.jpg`, quality: 82 });
+    await page.locator('#begin-quiet').tap();
+    await page.waitForTimeout(2600);
+    await page.locator('#btn-scenes').tap();
+    await page.waitForTimeout(600);
+    await page.locator('.blend .seg__opt').nth(1).tap();
+    await page.getByRole('button', { name: 'Rain', exact: true }).tap();
+    await page.waitForTimeout(4500);
+    await page.screenshot({ path: `${OUT}/panel-scenes-phone.jpg`, quality: 82 });
+    await page.locator('[data-scene="snow"]').tap();
+    await page.waitForTimeout(6500);
+    await page.evaluate(() => (document.getElementById('app')!.dataset.controls = 'hidden'));
+    await page.waitForTimeout(900);
+    await page.screenshot({ path: `${OUT}/snow-phone.jpg`, quality: 82 });
+  });
+});

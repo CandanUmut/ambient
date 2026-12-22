@@ -20,25 +20,45 @@
 }
 /* The whole place is seen through the arch, from a step back: the stage is scaled about its own
    centre and moved to the arch, so the arch sits in the middle of the clip. */
-.app[data-welcome] .stage {
+.app[data-welcome] .stage,
+.app[data-closed] .stage {
   transform: translate(calc(var(--arch-x) - 50%), calc(-1 * var(--arch-up))) scale(var(--back));
   clip-path: inset(
     calc(50% - 10.75 * var(--u) / var(--back)) calc(50% - 9 * var(--u) / var(--back)) round
       calc(9 * var(--u) / var(--back)) calc(9 * var(--u) / var(--back)) 0px 0px
   );
 }
+/* Open: a larger arch, whose curve has passed outside the corners of the screen. */
+.app.is-opening .stage,
+.app.is-closing:not([data-closed]) .stage {
+  clip-path: inset(-20vw -25vw -4vw round 75vw 75vw 0px 0px);
+}
 .app.is-opening .stage {
-  clip-path: inset(0px 0px round 0px 0px 0px 0px);
   transition:
     clip-path 1900ms cubic-bezier(0.5, 0, 0.15, 1),
     transform 1900ms cubic-bezier(0.5, 0, 0.15, 1);
 }
-/* The clock waits until the place has opened. */
+/* The end of the night: long after the light is out, the place settles back into its arch, and
+   waking opens it again. */
+.app[data-closed] {
+  --arch-x: 50%;
+  --arch-up: 0px;
+}
+.app[data-closed] .stage {
+  transition:
+    clip-path 12s var(--ease-inout),
+    transform 12s var(--ease-inout);
+}
+.app.is-opening.is-lit .dim {
+  transition-duration: 1900ms;
+}
+/* The clock waits until the place has opened, and the controls wait with it. */
 .app.is-opening .clock-frame {
   opacity: 0;
   transition: none !important;
 }
-.app[data-welcome] .bar {
+.app[data-welcome] .bar,
+.app.is-opening .bar {
   opacity: 0;
   visibility: hidden;
 }

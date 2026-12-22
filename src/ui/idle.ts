@@ -36,7 +36,8 @@ export class IdleHider {
     return this.app.dataset.controls === 'hidden';
   }
 
-  poke(): void {
+  /** Shows the controls and starts the quiet period again (`delayMs`: a longer first one). */
+  poke(delayMs = this.delayMs): void {
     const now = performance.now();
     // One tap arrives as several events (pointerdown, then touchstart): judge it by the first.
     if (this.hidden) this.woke = true;
@@ -44,7 +45,7 @@ export class IdleHider {
     this.lastPoke = now;
     if (this.app.dataset.controls !== 'visible') this.app.dataset.controls = 'visible';
     window.clearTimeout(this.timer);
-    this.timer = window.setTimeout(() => this.hide(), this.delayMs);
+    this.timer = window.setTimeout(() => this.hide(), delayMs);
   }
 
   /** Hides the controls at once, unless something holds them. */

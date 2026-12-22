@@ -15,9 +15,9 @@ once, and leave it running.
   snowfall, sunset is the open sky, and at night the fire is lit. It uses the current weather and the
   sun's own times where you are (or just the hour, if you'd rather not say where that is).
 - **Make the moment yours, in one place:** open the picker, choose a scene, add a second sound
-  under it (rain on the fire, piano by the sea) at its own level, and set when it all fades out.
+  under it (rain on the fire, waves under the snow) at its own level, and set when it all fades out.
 - **A sleep timer that burns down:** a small flame in the bar shows how long is left. In the last ten
-  minutes the light and the sound sink slowly, then go out. Any tap lights the room again.
+  minutes the light and the sound sink slowly, then go out. The place then closes back into its arch, and any tap opens it again.
 - **A clock that speaks:** "Tuesday evening, December 22. Light snow, −2°." Show the clock, the
   date and the weather, or any mix, down to the picture alone. Four typefaces, six colours or your own, three
   weights and sizes, 12h/24h, seconds, and a slowly breathing colon.

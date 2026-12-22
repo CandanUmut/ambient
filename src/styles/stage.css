@@ -150,14 +150,14 @@
   background: radial-gradient(
     70% 55% at 0% 0%,
     var(--corner-dark),
-    var(--corner-mid) 45%,
+    var(--corner-mid) 62%,
     transparent 75%
   );
 }
 .app[data-clock-position='center'] .vignette::before {
   background: radial-gradient(
-    46% 36% at 50% 50%,
-    var(--corner-dark),
+    70% 42% at 50% 50%,
+    color-mix(in srgb, var(--corner-dark) 70%, transparent),
     var(--corner-mid) 50%,
     transparent 82%
   );

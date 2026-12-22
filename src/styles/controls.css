@@ -143,14 +143,15 @@
   font-size: 0.8125rem;
   font-weight: 550;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .flame {
   display: block;
   width: 14px;
   height: 19px;
-  color: var(--accent);
+  color: #e0975f; /* fire is fire, whatever the scene */
   transform-origin: 50% 100%;
-  transform: scaleY(calc(0.35 + 0.65 * var(--left, 1)));
+  transform: scale(calc(0.55 + 0.45 * var(--left, 1)));
   transition: transform 1s var(--ease);
 }
 .flame svg {
@@ -158,7 +159,31 @@
   width: 100%;
   height: 100%;
 }
+/* Where you are, and that you can change it. (Phones have no room beside the volume.) */
+.bar__place {
+  display: none;
+  font-family: 'Fraunces Variable', Georgia, serif;
+  font-variation-settings: 'SOFT' 100;
+  font-size: 0.9375rem;
+  font-weight: 420;
+  white-space: nowrap;
+}
+@media (min-width: 560px) {
+  .bar__place {
+    display: block;
+  }
+  .bar #btn-scenes {
+    grid-auto-flow: column;
+    gap: 8px;
+    width: auto;
+    padding: 0 16px 0 12px;
+    border-radius: 999px;
+  }
+}
 @media (max-width: 480px) {
+  .btn__unit {
+    display: none;
+  }
   .btn--sleep:not([hidden]) ~ .sound.is-on .volume {
     width: 60px;
   }
@@ -313,6 +338,13 @@
     top: max(24px, calc(env(safe-area-inset-top, 0px) + 12px));
     bottom: auto;
   }
+}
+
+/* The picker reaches where messages usually sit. */
+.app.tray-open .toast {
+  z-index: 4;
+  top: max(24px, calc(env(safe-area-inset-top, 0px) + 12px));
+  bottom: auto;
 }
 
 .toast.is-shown {
@@ -500,7 +532,6 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--s1);
-  padding-inline: 4px;
 }
 
 .card__text {
@@ -623,7 +654,11 @@
     text-align: center;
   }
   .card__name {
-    font-size: 0.9375rem;
+    font-size: 0.875rem;
+    white-space: nowrap;
+  }
+  .card__key {
+    display: none;
   }
   .card:not(.is-away) .card__sub {
     display: none;
@@ -632,11 +667,18 @@
     width: 100%;
     justify-content: space-between;
   }
-  .blend__group--sound {
-    justify-content: flex-start;
+  /* The level takes its place in the label's row, so nothing moves when a sound is added. */
+  .blend__group--sound .blend__label {
+    line-height: 32px;
   }
-  .chip-btn {
+  .blend__chips {
+    width: 100%;
+  }
+  .blend .chip-btn {
     padding-inline: 11px;
+  }
+  .blend .chip__check {
+    display: none;
   }
 }
 /* Phones on their side, and short windows: shorter windows into each place. */
@@ -658,8 +700,40 @@
     display: none;
   }
 }
+@media (max-width: 380px) {
+  .blend .chip-btn {
+    padding-inline: 8.5px;
+  }
+  .blend__chips {
+    gap: 4px;
+  }
+}
+@media (min-width: 901px) and (min-height: 621px) {
+  .blend__level {
+    order: 1;
+  }
+}
+/* One row for both groups: the level takes the label's place. */
+@media (max-width: 900px) and (min-width: 721px), (max-height: 620px) and (orientation: landscape) {
+  .blend__group--sound:has([aria-pressed='true']) .blend__label {
+    display: none;
+  }
+  .blend__level {
+    width: 96px;
+  }
+  .blend .chip-btn {
+    padding-inline: 11px;
+  }
+  .blend .chip__check {
+    display: none;
+  }
+}
 .app[data-input='touch'] .chip-btn {
   height: 44px;
+}
+.app[data-input='touch'] .blend .seg__opt > span {
+  min-height: 44px;
+  padding-block: 14px;
 }
 
 @media (prefers-reduced-motion: reduce) {

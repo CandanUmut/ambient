@@ -2,7 +2,8 @@ import type { Scene, Settings } from '../types';
 import { h, paintRange } from './dom';
 import { icons } from './icons';
 
-const SLEEP_MINUTES = [0, 30, 60, 90];
+const LONGEST = 90;
+const SLEEP_MINUTES = [0, 30, 60, LONGEST];
 
 export interface BlendOptions {
   scenes: Scene[];
@@ -64,7 +65,12 @@ export class BlendBar {
           if (m && m === this.sleepMinutes) o.onSleep(m);
         });
         this.sleep.push(input);
-        return h('label', { class: 'seg__opt' }, input, h('span', {}, m ? String(m) : 'Off'));
+        return h(
+          'label',
+          { class: 'seg__opt' },
+          input,
+          h('span', {}, m ? `${m}${m === LONGEST ? ' min' : ''}` : 'Off'),
+        );
       }),
     );
     root.append(
@@ -76,12 +82,13 @@ export class BlendBar {
           'aria-labelledby': 'mix-label',
         },
         h('span', { class: 'blend__label', id: 'mix-label' }, 'Add a sound'),
-        h('div', { class: 'blend__chips' }, ...chips, this.levelBox),
+        this.levelBox,
+        h('div', { class: 'blend__chips' }, ...chips),
       ),
       h(
         'div',
         { class: 'blend__group' },
-        h('span', { class: 'blend__label', id: 'sleep-label' }, 'Sleep timer (min)'),
+        h('span', { class: 'blend__label', id: 'sleep-label' }, 'Fade out after'),
         sleep,
       ),
     );

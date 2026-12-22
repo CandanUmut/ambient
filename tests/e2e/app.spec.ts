@@ -111,14 +111,14 @@ test.describe('Hearth', () => {
     await page.goto('./');
     await page.locator('#btn-scenes').click();
     await page.getByRole('radio', { name: '30 minutes' }).check();
-    await expect(page.locator('#btn-sleep')).toHaveText('30');
+    await expect(page.locator('#btn-sleep')).toHaveText('30 min');
     await page.keyboard.press('Escape');
     const dim = () =>
       page.evaluate(() =>
         Number(getComputedStyle(document.getElementById('app')!).getPropertyValue('--dim')),
       );
     await page.clock.runFor(15 * 60_000);
-    await expect(page.locator('#btn-sleep')).toHaveText('15');
+    await expect(page.locator('#btn-sleep')).toHaveText('15 min');
     expect(await dim()).toBe(0); // nothing changes until the last ten minutes
     await page.clock.runFor(10 * 60_000);
     expect(await dim()).toBeCloseTo(0.3, 1);
@@ -335,6 +335,32 @@ test.describe('Hearth', () => {
     await context.setOffline(false);
     await videoPlaying(page);
     expect(await currentScene(page)).toContain('/ocean/');
+  });
+
+  test('the arch stays an arch until its curve has left the screen', async ({ page }) => {
+    await seed(page, { visited: true, weather: false });
+    await page.goto('./');
+    await page.locator('#btn-scenes').click();
+    await page.locator('[data-scene="rain"]').click();
+    const covered = await page.waitForFunction(() => {
+      const a = document
+        .getAnimations()
+        .find((x) =>
+          /inset/.test(String((x.effect as KeyframeEffect).getKeyframes()[0]?.clipPath)),
+        );
+      if (!a) return null;
+      const el = (a.effect as KeyframeEffect).target as HTMLElement;
+      a.pause();
+      a.currentTime = Number(a.effect!.getTiming().duration) - 0.01;
+      const px = getComputedStyle(el)
+        .clipPath.match(/-?[\d.]+(?=px)/g)!
+        .map(Number);
+      // "inset(top sides bottom round radius …)": is the screen's corner inside the curve?
+      const [top, side, , r] = px as [number, number, number, number];
+      a.play();
+      return { inside: Math.hypot(side + r, top + r) < r };
+    });
+    expect(await covered.jsonValue()).toEqual({ inside: true });
   });
 
   test('sound toggle starts Web Audio and remembers the choice', async ({ page }) => {

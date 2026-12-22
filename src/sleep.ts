@@ -4,7 +4,7 @@
  */
 export const BURN_MS = 10 * 60_000;
 /** What the picture dims to, and the share of the volume that is left, as the timer ends. */
-const LAST_DIM = 0.6;
+export const LAST_DIM = 0.6;
 const LAST_SOUND = 0.4;
 const TICK_MS = 30_000;
 

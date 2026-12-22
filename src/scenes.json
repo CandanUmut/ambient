@@ -196,7 +196,7 @@
     {
       "id": "sky",
       "name": "Open sky",
-      "tagline": "Clouds drifting at sunset",
+      "tagline": "Clouds at sunset",
       "sound": "Wind",
       "accent": "#e8b48c",
       "textShade": 1.2,
@@ -245,8 +245,8 @@
     {
       "id": "snow",
       "name": "Snowfall",
-      "tagline": "Dusk by a woodland stream",
-      "sound": "Piano",
+      "tagline": "Dusk and quiet music",
+      "sound": "Music",
       "accent": "#a9bfe0",
       "textShade": 1.2,
       "poster": "media/snow/poster.webp",

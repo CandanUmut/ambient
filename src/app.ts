@@ -13,7 +13,7 @@ import {
 import { hasFinePointer, prefersReducedMotion } from './platform/input';
 import { ScreenWakeLock } from './platform/wakelock';
 import { loadScenes } from './scenes';
-import { burnAt, SleepTimer } from './sleep';
+import { burnAt, LAST_DIM, SleepTimer } from './sleep';
 import { loadSettings, saveSettings } from './store';
 import type { Scene, Settings } from './types';
 import { BlendBar } from './ui/blend';
@@ -30,6 +30,8 @@ import { matchOutside } from './weather/outside';
 import { defaultUnit, describe, formatTemp, type Reading, WeatherService } from './weather/weather';
 
 const CONTROLS_IDLE_MS = 4000;
+/** After a place has opened: time to find the controls. */
+const FIRST_IDLE_MS = 8000;
 const HOLD_MS = 600;
 const NIGHT_DIM = 0.5;
 /** "Outside now" changes the scene at most this often, and slowly. */
@@ -151,6 +153,8 @@ export function startApp(): { busy: () => boolean } {
     document.documentElement.style.setProperty('--accent', scene.accent);
     app.style.setProperty('--text-shade', String(scene.textShade));
     themeMeta?.setAttribute('content', mixHex(scene.accent, '#0d0a08', 0.12));
+    placeEl.textContent = scene.name;
+    btnScenes.setAttribute('aria-label', `Scenes, now ${scene.name}`);
   };
   /** Keeps the address in step with what is playing, so copying it shares this moment. */
   const syncAddress = () => {
@@ -172,7 +176,9 @@ export function startApp(): { busy: () => boolean } {
   const btnSettings = byId<HTMLButtonElement>('btn-settings');
   const btnSleep = byId<HTMLButtonElement>('btn-sleep');
   const volume = byId<HTMLInputElement>('volume');
+  const placeEl = h('span', { class: 'bar__place' });
   btnScenes.innerHTML = icons.scenes;
+  btnScenes.append(placeEl);
   btnSettings.innerHTML = icons.settings;
   if (fine) {
     btnScenes.title = `Scenes (1–${Math.min(9, scenes.length)})`;
@@ -278,7 +284,7 @@ export function startApp(): { busy: () => boolean } {
     const label = r ? describe(r.code).label : '';
     const city = weather.place?.name?.split(',')[0];
     byId('outside-sub').textContent = !settings.follow
-      ? 'Let the sky where you are choose the place'
+      ? 'Let your own sky choose'
       : label
         ? `${label}${city ? ` in ${city}` : ' where you are'}`
         : weather.place
@@ -322,6 +328,7 @@ export function startApp(): { busy: () => boolean } {
   const burnTo = (left: number | null) => {
     burn = burnAt(left ?? Infinity);
     app.classList.toggle('is-burning', burn.dim > 0);
+    app.style.setProperty('--burn', (burn.dim / LAST_DIM).toFixed(3));
     app.style.setProperty('--dim', String(effectiveDim()));
     audio.setDuck(burn.sound, left === null ? 1 : 30);
   };
@@ -331,7 +338,7 @@ export function startApp(): { busy: () => boolean } {
     const min = sleep.minutesLeft;
     btnSleep.replaceChildren(
       h('span', { class: 'flame', html: markFlame, style: `--left:${sleep.share.toFixed(3)}` }),
-      String(min),
+      h('span', {}, String(min), h('span', { class: 'btn__unit' }, ' min')),
     );
     btnSleep.setAttribute('aria-label', `Sleep timer: ${min} minutes left`);
     if (fine) btnSleep.title = `Fades out in ${min} min`;
@@ -346,7 +353,10 @@ export function startApp(): { busy: () => boolean } {
       app.dataset.asleep = '';
       audio.setEnabled(false, 30); // the saved sound preference stays as it is
       wakeLock.release(); // the device may now sleep on its normal timeout
-      lightsOut = window.setTimeout(() => stage.pause(), LIGHTS_OUT_MS);
+      lightsOut = window.setTimeout(() => {
+        stage.pause();
+        closeArch();
+      }, LIGHTS_OUT_MS);
       renderSleep();
       renderBlend();
     },
@@ -361,6 +371,7 @@ export function startApp(): { busy: () => boolean } {
     delete app.dataset.asleep;
     burnTo(null);
     lightRoom();
+    if ('closed' in app.dataset) openArch();
     stage.resume();
     audio.setEnabled(settings.sound, 2);
     if (settings.sound) audio.unlock();
@@ -408,7 +419,10 @@ export function startApp(): { busy: () => boolean } {
   });
   const blendBar = new BlendBar(byId('blend'), {
     scenes,
-    onChange: (patch) => update(patch),
+    onChange: (patch) => {
+      if (patch.blend && !settings.sound) setSound(true); // asking for a sound is asking for sound
+      update(patch);
+    },
     onSleep: (m) => setSleep(m),
   });
   const renderBlend = () => blendBar.update(settings, scene.id, sleep.minutes);
@@ -596,17 +610,29 @@ export function startApp(): { busy: () => boolean } {
     window.clearTimeout(litTimer);
     litTimer = window.setTimeout(() => app.classList.remove('is-lit'), 3200);
   };
+  /** The arch opens until the place is all around you; the clock and the controls arrive last. */
+  const openArch = () => {
+    app.classList.add('is-opening');
+    app.classList.remove('is-closing');
+    delete app.dataset.closed;
+    window.setTimeout(() => {
+      app.classList.remove('is-opening', 'is-lit');
+      idle.poke(FIRST_IDLE_MS);
+    }, 1950);
+  };
+  /** And at the end of the night it closes again, unseen, around an all but dark picture. */
+  const closeArch = () => {
+    if (prefersReducedMotion()) return;
+    app.classList.add('is-closing');
+    void app.offsetWidth; // start from the open arch
+    app.dataset.closed = '';
+  };
   const leaveWelcome = () => {
     if (welcome.hidden) return;
     welcome.classList.add('is-leaving');
     window.setTimeout(() => (welcome.hidden = true), 1000);
-    // The arch opens until the place is all around you (stage.css); the clock arrives last.
     if (prefersReducedMotion()) lightRoom();
-    else {
-      app.classList.add('is-opening', 'is-lit');
-      window.setTimeout(() => app.classList.remove('is-opening'), 1950);
-      window.setTimeout(() => app.classList.remove('is-lit'), 3600);
-    }
+    else openArch();
     delete app.dataset.welcome;
   };
 
@@ -620,6 +646,9 @@ export function startApp(): { busy: () => boolean } {
     if (started) return;
     started = true;
     beganAt = e.timeStamp;
+    // Enter on the welcome screen means its main button, wherever the focus is.
+    const enter = e instanceof KeyboardEvent && e.key === 'Enter';
+    if (enter && !settings.visited && !(e.target as Element).closest('button')) setSound(true);
     startedSound = waitingForSound || (settings.sound && !audio.running);
     waitingForSound = false;
     renderSound();
