@@ -19,6 +19,8 @@ export interface SettingsViewOptions {
   onClose: () => void;
   /** Appearance is open: the app lifts the clock into view while it is being styled. */
   onPreview: (on: boolean) => void;
+  /** Brings the text back from picture only (what was showing before). */
+  onShowText: () => void;
   /** Sleep timer (this session only): minutes, or 0 to cancel. Returns the end time or null. */
   sleep: { set: (minutes: number) => void; endsAt: () => number | null };
 }
@@ -79,6 +81,11 @@ export class SettingsView {
   update(s: Settings): void {
     this.settings = s;
     for (const fn of this.sync) fn(s);
+  }
+
+  /** Opens a sub-view directly (e.g. Weather, when it is turned on without a place). */
+  open(id: ViewId): void {
+    this.show(id);
   }
 
   /** Back to the main view (called whenever the sheet closes). */
@@ -232,10 +239,19 @@ export class SettingsView {
         h('span', {}, h('span', { class: 'chip__check', html: icons.check }), label),
       );
     };
+    const showAgain = h('button', { class: 'text-btn', type: 'button' }, 'Show them again');
+    showAgain.addEventListener('click', () => o.onShowText());
     const pictureOnly = h(
-      'p',
-      { class: 'note', hidden: true },
-      'Picture only. Tap anywhere for controls.',
+      'div',
+      { class: 'note note--action', hidden: true },
+      h(
+        'span',
+        {},
+        o.finePointer
+          ? 'Picture only. Press H to bring the text back.'
+          : 'Picture only. Press and hold the picture to bring the text back.',
+      ),
+      showAgain,
     );
     this.sync.push((s) => (pictureOnly.hidden = s.showClock || s.date || s.weather));
 
@@ -395,7 +411,8 @@ export class SettingsView {
     const custom = h('input', {
       type: 'color',
       class: 'swatch__picker',
-      'aria-label': 'Custom colour',
+      tabindex: -1,
+      'aria-hidden': 'true',
     });
     const customRadio = h('input', {
       type: 'radio',
@@ -405,11 +422,32 @@ export class SettingsView {
       'aria-label': 'Custom colour',
     });
     custom.addEventListener('input', () => o.onChange({ textColor: custom.value.toLowerCase() }));
+    // Arrowing through the swatches only selects; the system picker opens on a click, Enter
+    // or Space, never as a side effect of moving through the group.
     customRadio.addEventListener('change', () => {
-      if (customRadio.checked) {
+      if (customRadio.checked) o.onChange({ textColor: custom.value.toLowerCase() });
+    });
+    customRadio.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        customRadio.checked = true;
         o.onChange({ textColor: custom.value.toLowerCase() });
         custom.click();
       }
+    });
+    const customSwatch = h(
+      'label',
+      { class: 'swatch swatch--custom', title: 'Custom colour' },
+      customRadio,
+      h('span', { class: 'swatch__dot' }),
+      custom,
+    );
+    // A real pointer click (detail > 0) opens the picker; one label click can arrive twice.
+    let pickerAt = -1e9;
+    customSwatch.addEventListener('click', (e) => {
+      if (e.detail === 0 || e.target === custom || e.timeStamp - pickerAt < 400) return;
+      pickerAt = e.timeStamp;
+      custom.click();
     });
     const swatches = h(
       'div',
@@ -434,13 +472,7 @@ export class SettingsView {
           h('span', { class: 'swatch__dot' }),
         );
       }),
-      h(
-        'label',
-        { class: 'swatch swatch--custom', title: 'Custom colour' },
-        customRadio,
-        h('span', { class: 'swatch__dot' }),
-        custom,
-      ),
+      customSwatch,
     );
     this.sync.push((s) => {
       const preset = COLOR_PRESETS.find((c) => c.hex === s.textColor);
@@ -639,6 +671,11 @@ export class SettingsView {
     const keys = o.finePointer
       ? this.group(
           'Keyboard',
+          this.toggle(
+            'Single-key shortcuts',
+            (s) => s.shortcuts,
+            (on) => ({ shortcuts: on }),
+          ),
           h(
             'dl',
             { class: 'keys' },
@@ -725,6 +762,11 @@ export class SettingsView {
           'p',
           { class: 'note' },
           'Auto picks 1080p on large screens and 720p on smaller ones or with Data Saver on.',
+        ),
+        this.toggle(
+          'Always show controls',
+          (s) => s.keepControls,
+          (on) => ({ keepControls: on }),
         ),
         o.wakeLockSupported
           ? null

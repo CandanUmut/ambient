@@ -31,6 +31,8 @@ export const DEFAULTS: Readonly<Settings> = Object.freeze({
   weight: 'thin',
   breathe: true,
   weatherCondition: true,
+  keepControls: false,
+  shortcuts: true,
 });
 
 const oneOf =
@@ -66,6 +68,8 @@ const validators: { [K in keyof Settings]: (v: unknown) => v is Settings[K] } = 
   weight: oneOf<TypeWeight>(['thin', 'light', 'regular']),
   breathe: isBool,
   weatherCondition: isBool,
+  keepControls: isBool,
+  shortcuts: isBool,
 };
 
 /** Merges untrusted stored data over the defaults, field by field. */

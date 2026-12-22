@@ -74,6 +74,11 @@
     transform: translateX(16px);
   }
 }
+@media (prefers-reduced-motion: reduce) {
+  .view.is-entering {
+    animation: none;
+  }
+}
 
 @media (min-width: 721px) and (min-height: 560px) {
   .app[data-input='fine'] .sheet > .view {
@@ -232,12 +237,15 @@
   align-items: center;
   gap: 6px;
   height: 40px;
-  padding: 0 16px 0 12px;
+  padding: 0 16px;
   border-radius: 999px;
   font-size: 0.875rem;
   font-weight: 500;
-  color: var(--ink-2);
-  background: rgb(255 255 255 / 0.05);
+  color: var(--ink-3);
+  background: transparent;
+  text-decoration: line-through;
+  text-decoration-color: rgb(255 255 255 / 0.25);
+  text-decoration-thickness: 1px;
   box-shadow: inset 0 0 0 1px var(--hairline);
   transition:
     background-color var(--t-fast) var(--ease),
@@ -246,20 +254,26 @@
 }
 .chip__check {
   display: grid;
-  width: 18px;
-  opacity: 0.35;
-  transition: opacity var(--t-fast) var(--ease);
+  width: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition:
+    width var(--t-fast) var(--ease),
+    opacity var(--t-fast) var(--ease);
 }
 .chip__check .icon {
   width: 18px;
   height: 18px;
 }
 .chip input:checked + span {
-  background: var(--selected);
+  padding-left: 12px;
+  background: color-mix(in oklab, var(--accent) 24%, rgb(255 255 255 / 0.06));
   color: var(--ink);
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 45%, transparent);
+  text-decoration: none;
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 55%, transparent);
 }
 .chip input:checked + span .chip__check {
+  width: 18px;
   opacity: 1;
   color: var(--accent);
 }
@@ -389,9 +403,11 @@
 }
 .swatch__input {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  z-index: 1;
+  /* A slightly larger hit area than the dot. */
+  inset: -4px;
+  width: calc(100% + 8px);
+  height: calc(100% + 8px);
   margin: 0;
   opacity: 0;
   cursor: pointer;
@@ -658,6 +674,16 @@
   line-height: 1.55;
   color: var(--ink-3);
 }
+.note--action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s1) var(--s2);
+}
+.note--action[hidden] {
+  display: none;
+}
 
 .keys {
   display: grid;
@@ -746,4 +772,22 @@
   .app[data-input='fine'] .sheet.is-open {
     opacity: 1;
   }
+}
+
+/* ---- touch: 44 px targets for a tablet at arm's length ------------------------------------ */
+.app[data-input='touch'] .seg__opt > span {
+  padding-block: 12px;
+}
+.app[data-input='touch'] .chip > span,
+.app[data-input='touch'] .text-btn,
+.app[data-input='touch'] .pill-btn {
+  min-height: 44px;
+}
+.app[data-input='touch'] .sheet .btn--small {
+  width: 44px;
+  height: 44px;
+}
+.app[data-input='touch'] .swatch {
+  width: 40px;
+  height: 40px;
 }

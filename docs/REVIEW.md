@@ -52,3 +52,58 @@ Follow-ups from round 2 (all Low):
 | N6       | Possible faint click when the page is hidden (50 ms fade then suspend)                                  | Accepted: unconfirmed and the page is hidden at that moment                                                                                    |
 | L6/L8/L9 | Focus resync after sleep not guaranteed; panels don't trap focus; double download when Save-Data is off | Accepted: the clock also re-syncs on every visibility change; panels close on Esc and return focus; the second download happens once per scene |
 | M6 note  | Android may freeze a hidden page before the update reload runs                                          | Accepted: the update then applies when the page comes back, the same as a normal reload                                                        |
+
+## Design Critic ("Slow Light" direction)
+
+The full report is in [review-design.md](review-design.md). All five High and ten Medium findings were acted on:
+
+| ID     | Finding                                                                                                                 | Fix                                                                                                                  |
+| ------ | ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| H1     | No identity: generic glass, no mark                                                                                     | Arched-alcove-and-flame mark, Fraunces wordmark, welcome screen, scene-tinted glass, glow, vignette and theme colour |
+| H2     | Sheet off-centre on tablets; bar drawn over it                                                                          | The sheet is centred with `margin-inline: auto`; the bar hides while the sheet is open on touch                      |
+| H3     | Text unreadable on bright frames                                                                                        | Corner shade behind the clock and weather, scaled per scene (`textShade`), with a light version for dark ink         |
+| H4     | Settings a long flat list                                                                                               | On screen, Position and Dim up front; Appearance, Weather, Playback and About one level deeper                       |
+| H5     | Clock type is the only voice                                                                                            | Four faces (Inter, Fraunces SOFT, Jost, Geist Mono), each with its own tracking, weights and colon                   |
+| M1–M10 | Date alignment, AM/PM baseline, colour presets, switch colour, tray cards, scene title cards, breathing colon, titles … | Done; see the commit "Redesign: Slow Light identity …"                                                               |
+
+## Long-run performance (5 min per scene, laptop, Edge, hardware decoding)
+
+| Scene     | Main thread CPU | All processes (1 core) | GPU process | Dropped frames | JS heap        | Decoder          |
+| --------- | --------------- | ---------------------- | ----------- | -------------- | -------------- | ---------------- |
+| Fireplace | 0.10 %          | 6.2 %                  | 4.2 %       | 0.026 %        | 1.6 → 1.84 MB  | D3D11 (hardware) |
+| Rain      | 0.09 %          | 5.3 %                  | 3.3 %       | 0 %            | 1.6 → 1.84 MB  | D3D11 (hardware) |
+| Ocean     | 0.16 %          | 12.9 %                 | 9.1 %       | 0.011 %        | 1.79 → 1.92 MB | D3D11 (hardware) |
+
+The heap grows by about 0.04 MB a minute, then levels off at garbage collection. There is no leak. Ocean costs more GPU because it is 30 fps with constant surf. Raw data: `docs/perf/perf-*.json`.
+
+## Media fixes after review on the live page
+
+- **Ocean shake:** the stabiliser (vidstab) locked onto the waves and wobbled the whole picture. It is off; a smooth drift-following crop (a 5th-order fit of the tripod's slow drift) replaces it.
+- **Ocean "too fast or blurry" moment:** a 4 s crossfade across moving surf showed two waves at once. The new loop window (11.5 s for 36.9 s) was picked by a pixel-and-motion match search in a calm stretch between waves, with a 1.2 s crossfade.
+- **Rain seam brightness step:** an 8-bit crossfade darkened the blend. All blends now run at 10-bit.
+
+## Accessibility and UX Critic
+
+The full report is in [review-ux.md](review-ux.md): axe-core, keyboard and focus walks, touch emulation, a location denial and reflow.
+
+| ID  | Finding                                                            | Status                                                                                                                                                  |
+| --- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| H1  | Controls hide and focus is thrown away every 4 s                   | Fixed: keyboard focus holds the controls, nothing is blurred, focus wakes them; Playback › Always show controls                                         |
+| H2  | Settings dialog unnamed on first open                              | Fixed (`aria-labelledby="main-title"`)                                                                                                                  |
+| H3  | On/off chips look alike                                            | Fixed: the check shows only when on, with an accent fill; off is dimmed and struck through                                                              |
+| H4  | Single-key shortcuts can't be turned off (2.1.4)                   | Fixed: Playback › Keyboard › Single-key shortcuts; never active while typing in Settings                                                                |
+| H5  | A location denial is a silent dead end                             | Fixed: "Choose a city" on the question card; a denial opens Settings › Weather with the search focused; turning Weather on without a place opens it too |
+| M1  | Custom colour: hidden tab stop, and the picker opens on arrow keys | Fixed: the picker is out of the tab order and opens only on a click, Enter or Space                                                                     |
+| M2  | Touch targets under 44 px                                          | Fixed for touch (segmented controls, chips, text buttons, close/back, swatches)                                                                         |
+| M3  | Weather question not announced; closes while in use                | Fixed: a labelled region, announced, stays open while focused, Esc = No thanks                                                                          |
+| M4  | Toast not reliably announced                                       | Fixed: the live region stays rendered                                                                                                                   |
+| M5  | "Not now" meant never                                              | Renamed "No thanks" (it turns weather off, and the chip turns it back on)                                                                               |
+| M6  | No way back from picture only on touch                             | Fixed: press and hold the picture (with a haptic tick); a "Show them again" button in Settings                                                          |
+| M7  | Full screen lost after the device sleeps                           | Fixed: the next tap restores it                                                                                                                         |
+| M8  | Stale temperature after waking offline                             | Fixed: readings older than 3 h are hidden                                                                                                               |
+| M9  | Sound off on the first visit despite "real sound"                  | Fixed: "Begin with sound" and "Begin quietly"                                                                                                           |
+| M10 | Reduced motion: sub-view glide                                     | Fixed. A "still picture" mode is deferred (the video is the product; Dim and the sleep timer cover rest)                                                |
+| M11 | Small text over bright footage                                     | Floors raised to 0.75 rem, date at full opacity; bright scenes get a higher `textShade`                                                                 |
+| M12 | Text peeks around the tablet sheet                                 | Fixed: it steps back while the sheet is open (except while previewing Appearance)                                                                       |
+
+Product additions shipped from its list: swipe between scenes, the sleep timer, press-and-hold for picture only.

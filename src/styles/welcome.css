@@ -79,8 +79,14 @@
   animation: hearth-rise 1200ms var(--ease) 2300ms forwards;
 }
 
-.welcome__begin {
+.welcome__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
   margin-top: clamp(32px, 6vmin, 56px);
+}
+.welcome__begin {
   height: 44px;
   padding: 0 22px 0 calc(22px + 0.3em);
   border: 0;
@@ -99,10 +105,32 @@
   transition: background-color var(--t-fast) var(--ease);
 }
 
+.welcome__quiet {
+  height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--ink-2);
+  opacity: 0;
+  animation: hearth-rise 1000ms var(--ease) 3300ms forwards;
+  transition: color var(--t-fast) var(--ease);
+}
+
 @media (hover: hover) {
   .welcome__begin:hover {
     background: rgb(255 244 232 / 0.12);
   }
+  .welcome__quiet:hover {
+    color: var(--ink);
+  }
+}
+.welcome__begin:focus-visible,
+.welcome__quiet:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
 }
 
 @keyframes hearth-draw {
@@ -159,7 +187,8 @@
   .welcome__mark .mark-flame,
   .welcome__word,
   .welcome__line,
-  .welcome__begin {
+  .welcome__begin,
+  .welcome__quiet {
     animation: hearth-fade 600ms linear forwards;
     transform: none;
   }

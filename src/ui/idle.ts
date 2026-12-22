@@ -13,7 +13,7 @@ export class IdleHider {
   ) {
     const poke = () => this.poke();
     const opts = { passive: true, capture: true } as const;
-    for (const type of ['pointerdown', 'keydown', 'wheel', 'touchstart'] as const) {
+    for (const type of ['pointerdown', 'keydown', 'wheel', 'touchstart', 'focusin'] as const) {
       window.addEventListener(type, poke, opts);
     }
     // Pointer moves arrive at frame rate; only react a few times a second.
@@ -45,15 +45,8 @@ export class IdleHider {
       this.timer = window.setTimeout(() => this.hide(), this.delayMs);
       return;
     }
+    // The app holds the controls while one of them has keyboard focus, so focus is never
+    // left on an invisible button and never thrown away.
     this.app.dataset.controls = 'hidden';
-    // Don't leave keyboard focus on an invisible button.
-    const active = document.activeElement as HTMLElement | null;
-    if (
-      active &&
-      active !== document.body &&
-      this.app.querySelector('.controls')?.contains(active)
-    ) {
-      active.blur();
-    }
   }
 }

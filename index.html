@@ -65,19 +65,25 @@
           </svg>
           <p class="welcome__word">hearth</p>
           <p class="welcome__line">Real places, real sound, a quiet clock.</p>
-          <button class="welcome__begin" id="begin" type="button">Tap to begin</button>
+          <div class="welcome__actions">
+            <button class="welcome__begin" id="begin" type="button">Begin with sound</button>
+            <button class="welcome__quiet" id="begin-quiet" type="button">Begin quietly</button>
+          </div>
         </div>
       </div>
 
       <p class="hint" id="hint" hidden>Tap to begin</p>
-      <p class="toast" id="toast" role="status" aria-live="polite" hidden></p>
-      <div class="ask" id="ask" role="dialog" aria-labelledby="ask-text" hidden>
+      <p class="toast" id="toast" role="status" aria-live="polite"></p>
+      <section class="ask" id="ask" aria-labelledby="ask-text" hidden>
         <p id="ask-text">Show the weather where you are?</p>
         <div class="ask__actions">
-          <button class="text-btn text-btn--strong" id="ask-yes" type="button">Yes</button>
-          <button class="text-btn" id="ask-no" type="button">Not now</button>
+          <button class="text-btn text-btn--strong" id="ask-yes" type="button">
+            Use my location
+          </button>
+          <button class="text-btn" id="ask-city" type="button">Choose a city</button>
+          <button class="text-btn" id="ask-no" type="button">No thanks</button>
         </div>
-      </div>
+      </section>
 
       <div class="controls" id="controls">
         <div class="panel tray" id="tray" role="dialog" aria-label="Scenes" hidden>
@@ -89,7 +95,7 @@
           class="panel sheet"
           id="settings"
           role="dialog"
-          aria-labelledby="settings-title"
+          aria-labelledby="main-title"
           hidden
         ></div>
 

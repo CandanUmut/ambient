@@ -28,6 +28,8 @@ interface Stored extends Place {
 
 const KEY = 'hearth:weather';
 const REFRESH_MS = 30 * 60_000;
+/** Older than this, a reading is hidden rather than shown as current. */
+const STALE_MS = 3 * 3600_000;
 const ENDPOINT = 'https://api.open-meteo.com/v1/forecast';
 const GEOCODE = 'https://geocoding-api.open-meteo.com/v1/search';
 
@@ -164,7 +166,7 @@ export class WeatherService {
   start(): void {
     this.active = true;
     if (!this.stored) return;
-    this.render(this.fresh(this.stored.reading, 6 * 3600_000) ? this.stored.reading : null);
+    this.render(this.fresh(this.stored.reading, STALE_MS) ? this.stored.reading : null);
     void this.refresh();
   }
 
@@ -196,6 +198,7 @@ export class WeatherService {
 
   /** Call when the page becomes visible again. */
   wake(): void {
+    if (this.active && !this.fresh(this.stored?.reading ?? null, STALE_MS)) this.render(null);
     if (this.active && !this.fresh(this.stored?.reading ?? null, REFRESH_MS)) void this.refresh();
   }
 
@@ -219,7 +222,11 @@ export class WeatherService {
       save(this.stored);
       if (this.active) this.render(reading);
     } catch {
-      /* offline or service down: keep the last reading while it is reasonably recent */
+      // Offline or service down: keep the last reading while it is reasonably recent, but
+      // never show yesterday's temperature as if it were now.
+      if (this.active && this.stored === target && !this.fresh(target.reading, STALE_MS)) {
+        this.render(null);
+      }
     } finally {
       this.inflight = false;
       this.schedule();

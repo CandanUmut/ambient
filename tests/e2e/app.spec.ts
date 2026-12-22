@@ -2,15 +2,15 @@ import { expect, test } from '@playwright/test';
 import { audioState, currentScene, seed, trackAudio, videoPlaying } from './helpers';
 
 test.describe('Hearth', () => {
-  test('first visit: welcome, tap to begin, video plays, sound off', async ({ page }) => {
+  test('first visit: welcome, begin quietly, video plays, sound off', async ({ page }) => {
     await trackAudio(page);
     await page.goto('./');
     await expect(page.locator('.layer').first()).toHaveCSS('background-image', /poster\.webp/);
     await expect(page.locator('#welcome')).toBeVisible();
     await expect(page.locator('.welcome__word')).toHaveText('hearth');
-    await expect(page.locator('#begin')).toHaveText('Tap to begin');
+    await expect(page.locator('#begin')).toHaveText('Begin with sound');
     await expect(page.locator('#btn-sound')).toHaveAttribute('aria-pressed', 'false');
-    await page.mouse.click(640, 300);
+    await page.locator('#begin-quiet').click();
     await expect(page.locator('#welcome')).toBeHidden();
     await videoPlaying(page);
     await expect(page.locator('.loop').first()).toHaveClass(/is-playing/);
@@ -20,6 +20,29 @@ test.describe('Hearth', () => {
     await expect(page.locator('.clock__period')).toHaveText(/AM|PM/);
     const stored = await page.evaluate(() => localStorage.getItem('hearth:v1'));
     expect(JSON.parse(stored!)).toMatchObject({ visited: true, sound: false });
+  });
+
+  test('first visit: "Begin with sound" turns the sound on', async ({ page }) => {
+    await trackAudio(page);
+    await page.goto('./');
+    await page.locator('#begin').click();
+    await expect(page.locator('#welcome')).toBeHidden();
+    await expect(page.locator('#btn-sound')).toHaveAttribute('aria-pressed', 'true');
+    const stored = await page.evaluate(() => localStorage.getItem('hearth:v1'));
+    expect(JSON.parse(stored!)).toMatchObject({ visited: true, sound: true });
+  });
+
+  test('controls hold while a control has keyboard focus', async ({ page }) => {
+    await seed(page, { visited: true });
+    await page.goto('./');
+    await page.mouse.click(640, 300);
+    await page.keyboard.press('Tab');
+    await page.waitForTimeout(4600);
+    await expect(page.locator('#app')).toHaveAttribute('data-controls', 'visible');
+    const focused = await page.evaluate(
+      () => document.activeElement?.closest('#controls') !== null,
+    );
+    expect(focused).toBe(true);
   });
 
   test('controls auto-hide after 4 s and come back on movement', async ({ page }) => {
@@ -170,7 +193,7 @@ test.describe('Hearth', () => {
     await expect(page.locator('#ask')).toBeHidden();
     await page.mouse.click(640, 300);
     await expect(page.locator('#ask')).toBeVisible({ timeout: 12_000 });
-    await page.getByRole('button', { name: 'Yes' }).click();
+    await page.getByRole('button', { name: 'Use my location' }).click();
     await expect(page.locator('#weather')).toBeVisible();
     await expect(page.locator('.weather__temp')).toHaveText('18°');
     await expect(page.locator('.weather__cond')).toHaveText('Light rain');

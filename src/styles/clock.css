@@ -197,7 +197,6 @@
   /* Balance the trailing tracking when centered. */
   padding-left: 0.28em;
   text-transform: uppercase;
-  opacity: 0.9;
   text-shadow: var(--text-shadow-small);
 }
 
@@ -247,7 +246,7 @@
   text-shadow: var(--text-shadow-big);
 }
 .weather__cond {
-  font-size: clamp(0.6875rem, calc(var(--clock-size) * 0.11), 1.125rem);
+  font-size: clamp(0.75rem, calc(var(--clock-size) * 0.11), 1.125rem);
   font-weight: 500;
   letter-spacing: 0.22em;
   text-transform: uppercase;
@@ -300,4 +299,12 @@
   left: 100%;
   top: 0;
   bottom: 0;
+}
+
+/* Tablet with the settings sheet open: the text would peek around the sheet's edges, so it
+   steps back, except while Appearance is previewing it. */
+.app.sheet-open:not([data-input='fine']):not([data-previewing]) .clock-frame,
+.app.sheet-open:not([data-input='fine']) .weather {
+  opacity: 0;
+  transition: opacity var(--t-ui) var(--ease);
 }

@@ -84,4 +84,8 @@ export interface Settings {
   breathe: boolean;
   /** Show the condition ("Light rain") next to the temperature. */
   weatherCondition: boolean;
+  /** Never auto-hide the controls (screen-reader and switch users). */
+  keepControls: boolean;
+  /** Single-key shortcuts (S, F, H, 1–9); can be turned off (WCAG 2.1.4). */
+  shortcuts: boolean;
 }

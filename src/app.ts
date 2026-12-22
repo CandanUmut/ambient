@@ -26,6 +26,7 @@ import { defaultUnit, describe, formatTemp, type Reading, WeatherService } from 
 
 const CONTROLS_IDLE_MS = 4000;
 const ASK_WEATHER_AFTER_MS = 8000;
+const HOLD_MS = 600;
 
 /** Relative luminance of #rrggbb (0 = black, 1 = white). */
 function luminance(hex: string): number {
@@ -137,13 +138,11 @@ export function startApp(): void {
   let toastTimer = 0;
   const toast = (msg: string, ms = 6000) => {
     window.clearTimeout(toastTimer);
+    // The live region stays rendered (only its visibility changes), so screen readers
+    // reliably announce the new text.
     toastEl.textContent = msg;
-    toastEl.hidden = false;
-    requestAnimationFrame(() => toastEl.classList.add('is-shown'));
-    toastTimer = window.setTimeout(() => {
-      toastEl.classList.remove('is-shown');
-      toastTimer = window.setTimeout(() => (toastEl.hidden = true), 400);
-    }, ms);
+    toastEl.classList.add('is-shown');
+    toastTimer = window.setTimeout(() => toastEl.classList.remove('is-shown'), ms);
   };
 
   // ---- weather ------------------------------------------------------------------------
@@ -181,23 +180,51 @@ export function startApp(): void {
       if (!settings.weather || settings.weatherAsked || weather.place) return;
       ask.hidden = false;
       requestAnimationFrame(() => ask.classList.add('is-shown'));
-      // Not answered within a minute: leave it for next time.
-      askTimer = window.setTimeout(closeAsk, 60_000);
+      announce('Hearth can show the local weather. The question is in the corner of the screen.');
+      // Not answered within a minute: leave it for next time (unless someone is on it).
+      const expire = () => {
+        if (ask.contains(document.activeElement)) askTimer = window.setTimeout(expire, 15_000);
+        else closeAsk();
+      };
+      askTimer = window.setTimeout(expire, 60_000);
     }, ASK_WEATHER_AFTER_MS);
   };
-  byId('ask-yes').addEventListener('click', async () => {
+  /** Settings › Weather, with the city search focused: the way forward without location. */
+  const openWeatherSetup = () => {
+    sheet.open();
+    settingsView.open('weather');
+    window.setTimeout(
+      () => byId('settings').querySelector<HTMLInputElement>('input[type="search"]')?.focus(),
+      350,
+    );
+  };
+  const answerAsk = () => {
     window.clearTimeout(askTimer);
     closeAsk();
+  };
+  byId('ask-yes').addEventListener('click', async () => {
+    answerAsk();
     update({ weatherAsked: true });
     if (!(await weather.useMyLocation())) {
-      toast('Location isn’t available. You can choose a city in Settings › Weather.');
+      toast('Location isn’t available, so choose a city instead.');
+      openWeatherSetup();
     }
     settingsView.update(settings);
   });
+  byId('ask-city').addEventListener('click', () => {
+    answerAsk();
+    update({ weatherAsked: true });
+    openWeatherSetup();
+  });
   byId('ask-no').addEventListener('click', () => {
-    window.clearTimeout(askTimer);
-    closeAsk();
+    answerAsk();
     update({ weatherAsked: true, weather: false });
+  });
+  ask.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      e.stopPropagation();
+      byId('ask-no').click();
+    }
   });
 
   // ---- scene title card -----------------------------------------------------------------
@@ -252,6 +279,7 @@ export function startApp(): void {
   // ---- panels ------------------------------------------------------------------------
   const settingsView = new SettingsView(byId('settings'), {
     sleep: { set: (m) => setSleep(m), endsAt: () => sleepEnd },
+    onShowText: () => toggleText(),
     scenes,
     wakeLockSupported: wakeLock.supported,
     finePointer: fine,
@@ -292,7 +320,12 @@ export function startApp(): void {
     app,
     CONTROLS_IDLE_MS,
     // :hover sticks after a tap on touch screens, so it only holds the controls on laptops.
-    () => anyPanelOpen() || (fine && app.querySelector('.bar')!.matches(':hover')),
+    () =>
+      settings.keepControls ||
+      anyPanelOpen() ||
+      // Keyboard focus on a control holds it (focus is never thrown away).
+      !!byId('controls').querySelector(':focus-visible') ||
+      (fine && app.querySelector('.bar')!.matches(':hover')),
   );
 
   // ---- state changes ---------------------------------------------------------------------
@@ -309,15 +342,17 @@ export function startApp(): void {
       if (settings.weather) {
         weather.start();
         renderWeather();
+        // Turned on with nowhere to show the weather for: go straight to choosing a place.
+        if (!weather.place && sheet.isOpen) settingsView.open('weather');
       } else weather.stop();
     }
     if (!settings.showClock && !settings.date && !settings.weather && !pictureOnlyHinted) {
       pictureOnlyHinted = true;
       toast(
         fine
-          ? 'Picture only. Tap anywhere for controls · H brings the text back.'
-          : 'Picture only. Tap anywhere for controls.',
-        3600,
+          ? 'Picture only. Press H to bring the text back.'
+          : 'Picture only. Press and hold the picture to bring the text back.',
+        4200,
       );
     }
     settingsView.update(settings);
@@ -387,6 +422,10 @@ export function startApp(): void {
     welcome.hidden = false;
     app.dataset.welcome = '';
   }
+  // "Begin with sound" is a gesture, so it can start the audio at once.
+  byId('begin').addEventListener('click', () => {
+    if (!settings.sound) setSound(true);
+  });
   const leaveWelcome = () => {
     if (welcome.hidden) return;
     welcome.classList.add('is-leaving');
@@ -443,17 +482,30 @@ export function startApp(): void {
     { capture: true },
   );
 
-  // Touch: swipe left/right on the picture for the next/previous scene.
+  // Touch on the picture: swipe left/right for the next/previous scene; press and hold to
+  // hide or bring back the text (the touch version of H).
   let swipe: { x: number; y: number; t: number; id: number } | null = null;
+  let holdTimer = 0;
+  const cancelHold = () => window.clearTimeout(holdTimer);
   document.addEventListener('pointerdown', (e) => {
     const t = e.target as Element;
+    cancelHold();
     if (e.pointerType !== 'touch' || anyPanelOpen() || t.closest('.bar, .panel, .ask, .welcome')) {
       swipe = null;
       return;
     }
     swipe = { x: e.clientX, y: e.clientY, t: e.timeStamp, id: e.pointerId };
+    holdTimer = window.setTimeout(() => {
+      swipe = null;
+      navigator.vibrate?.(12);
+      toggleText();
+    }, HOLD_MS);
+  });
+  document.addEventListener('pointermove', (e) => {
+    if (swipe && Math.hypot(e.clientX - swipe.x, e.clientY - swipe.y) > 12) cancelHold();
   });
   document.addEventListener('pointerup', (e) => {
+    cancelHold();
     if (!swipe || e.pointerId !== swipe.id) return;
     const dx = e.clientX - swipe.x;
     const dy = e.clientY - swipe.y;
@@ -464,7 +516,14 @@ export function startApp(): void {
     const next = scenes[(i + (dx < 0 ? 1 : -1) + scenes.length) % scenes.length]!;
     setScene(next);
   });
-  document.addEventListener('pointercancel', () => (swipe = null));
+  document.addEventListener('pointercancel', () => {
+    swipe = null;
+    cancelHold();
+  });
+  // A long press on Android otherwise opens the "save video" menu.
+  document.addEventListener('contextmenu', (e) => {
+    if (!(e.target as Element).closest('input, textarea, a')) e.preventDefault();
+  });
 
   // Close panels when tapping outside them.
   document.addEventListener('pointerdown', (e) => {
@@ -481,6 +540,15 @@ export function startApp(): void {
     window.addEventListener('keydown', (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
       const target = e.target as HTMLElement;
+      if (e.key === 'Escape') {
+        if (anyPanelOpen()) {
+          trayPanel.close();
+          sheet.close();
+          idle.poke();
+        }
+        return;
+      }
+      if (!settings.shortcuts || target.closest('#settings')) return;
       if (target.matches('input[type="range"]') && e.key.startsWith('Arrow')) return;
       if (target.matches('input[type="search"], input[type="text"]')) return;
       if (/^[1-9]$/.test(e.key)) {
@@ -494,11 +562,6 @@ export function startApp(): void {
         if (e.timeStamp !== beganAt) void toggleFullscreen();
       } else if (e.key === 'h' || e.key === 'H') {
         toggleText();
-      } else if (e.key === 'Escape') {
-        if (anyPanelOpen()) {
-          trayPanel.close();
-          sheet.close();
-        }
       } else return;
       idle.poke();
     });
@@ -511,16 +574,30 @@ export function startApp(): void {
     });
   }
 
+  let leftFullscreenAt = -1e9;
   onFullscreenChange(() => {
+    if (!isFullscreen()) leftFullscreenAt = performance.now();
     renderFullscreen();
     wakeLock.refresh();
   });
 
+  // Android leaves full screen when the screen turns off; the next tap restores it.
+  let wasFullscreen = false;
+  const restoreFullscreen = (e: Event) => {
+    const onButton = e.target instanceof Node && btnFull.contains(e.target);
+    if (wasFullscreen && !isFullscreen() && !onButton) void enterFullscreen();
+    wasFullscreen = false;
+  };
   const onVisibility = () => {
     if (document.visibilityState === 'hidden') {
+      // The browser may drop full screen just before the page is hidden.
+      wasFullscreen = isFullscreen() || performance.now() - leftFullscreenAt < 1500;
       stage.pause();
       audio.suspend();
     } else {
+      if (wasFullscreen && !isFullscreen()) {
+        window.addEventListener('click', restoreFullscreen, { capture: true, once: true });
+      } else wasFullscreen = false;
       clock.resync();
       weather.wake();
       stage.resume();
