@@ -74,14 +74,16 @@ export function startApp(): void {
   const themeMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
 
   // Night dimming: the room is dark, so the picture is too (never brighter than the user's own dim).
-  const isNight = (d = new Date()) => d.getHours() >= 22 || d.getHours() < 7;
+  const isNight = (d: Date = new Date()) => d.getHours() >= 22 || d.getHours() < 7;
   /** The light of the hour: the text warms in the evening and at night, cools at dawn. */
-  const lightBand = (d = new Date()) => {
+  const lightBand = (d: Date = new Date()) => {
     const h = d.getHours();
     return h >= 22 || h < 5 ? 'night' : h < 8 ? 'dawn' : h >= 18 ? 'evening' : 'day';
   };
+  /** Night state as last applied by followDay (one reading of the clock per change). */
+  let nightNow = isNight();
   const effectiveDim = () =>
-    settings.nightDim && isNight() ? Math.max(settings.dim, NIGHT_DIM) : settings.dim;
+    settings.nightDim && nightNow ? Math.max(settings.dim, NIGHT_DIM) : settings.dim;
   const applyLook = () => {
     const d = app.dataset;
     d.clockSize = settings.clockSize;
@@ -297,7 +299,7 @@ export function startApp(): void {
     sleep: { set: (m) => setSleep(m), endsAt: () => sleepEnd },
     onShowText: () => toggleText(),
     sceneId: () => scene.id,
-    nightFloor: () => (settings.nightDim && isNight() ? NIGHT_DIM : null),
+    nightFloor: () => (settings.nightDim && nightNow ? NIGHT_DIM : null),
     scenes,
     wakeLockSupported: wakeLock.supported,
     finePointer: fine,
@@ -358,7 +360,7 @@ export function startApp(): void {
     if ('quality' in patch && quality() !== prevQuality) stage.show(scene, quality());
     if ('still' in patch) stage.setStill(settings.still);
     if ('blend' in patch || 'blendLevel' in patch) applyBlend();
-    if ('nightDim' in patch) followDay();
+    if ('nightDim' in patch) followDay(false);
     if ('tempUnit' in patch || 'weatherCondition' in patch) renderWeather();
     if ('weather' in patch) {
       if (settings.weather) {
@@ -633,6 +635,7 @@ export function startApp(): void {
         window.addEventListener('click', restoreFullscreen, { capture: true, once: true });
       } else wasFullscreen = false;
       clock.resync();
+      followDay();
       weather.wake();
       stage.resume();
       audio.resume();
@@ -644,7 +647,10 @@ export function startApp(): void {
     if (e.persisted) onVisibility();
   });
   // Laptops can sleep and wake without a visibility change; re-sync the clock on focus.
-  window.addEventListener('focus', () => clock.resync());
+  window.addEventListener('focus', () => {
+    clock.resync();
+    followDay();
+  });
 
   // ---- first paint ------------------------------------------------------------------------
   applyLook();
@@ -658,12 +664,23 @@ export function startApp(): void {
   // Following the time of day: a minute's resolution is plenty (and costs nothing). The text
   // warms or cools with the hour, and the picture dims at night, over the same slow 90 s.
   let lastHour = '';
-  const followDay = () => {
-    const key = `${settings.nightDim}|${lightBand()}|${isNight()}`;
+  let fadeTimer = 0;
+  const followDay = (slow = true) => {
+    const now = new Date();
+    const band = lightBand(now);
+    const night = isNight(now);
+    const key = `${settings.nightDim}|${band}|${night}`;
     if (key === lastHour) return;
+    const first = lastHour === '';
     lastHour = key;
-    app.dataset.night = String(isNight());
-    if (settings.nightDim) app.dataset.light = lightBand();
+    nightNow = night;
+    // The 90 s fade belongs only to the hour turning, never to a slider or a first paint.
+    if (slow && !first) {
+      app.classList.add('night-fade');
+      window.clearTimeout(fadeTimer);
+      fadeTimer = window.setTimeout(() => app.classList.remove('night-fade'), 92_000);
+    }
+    if (settings.nightDim) app.dataset.light = band;
     else delete app.dataset.light;
     applyLook();
     settingsView.update(settings);

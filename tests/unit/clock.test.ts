@@ -51,4 +51,22 @@ describe('Clock scheduling', () => {
     expect(root.style.getPropertyValue('--drift-x')).toMatch(/^-?\d+px$/);
     clock.stop();
   });
+
+  it('keeps the colon element across seconds and settles only the changed digits', () => {
+    vi.setSystemTime(new Date(2026, 11, 20, 9, 58, 58, 900));
+    const root = mount();
+    const clock = new Clock(root, { hour12: true, seconds: true, date: false });
+    clock.start();
+    const hm = root.querySelector('.clock__hm')!;
+    const colon = hm.querySelector('.clock__colon');
+    expect(hm.querySelectorAll('.is-new')).toHaveLength(0); // first paint: no animation
+    vi.advanceTimersByTime(1000); // 9:58:59.9: a new second, same minute
+    expect(hm.querySelector('.clock__colon')).toBe(colon);
+    vi.advanceTimersByTime(1000); // 9:59: only the last digit is new
+    expect([...hm.querySelectorAll('.is-new')].map((e) => e.textContent)).toEqual(['9']);
+    vi.advanceTimersByTime(60_000); // 10:00: the hour gains a digit, so every digit is new
+    expect(hm.textContent).toBe('10:00');
+    expect(hm.querySelectorAll('.is-new')).toHaveLength(4);
+    clock.stop();
+  });
 });

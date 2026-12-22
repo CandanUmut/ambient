@@ -364,7 +364,7 @@ export class SettingsView {
   private nightNote(): HTMLElement {
     const btn = h(
       'button',
-      { class: 'text-btn', type: 'button', 'data-goto': 'playback' },
+      { class: 'text-btn', type: 'button', 'aria-label': 'Change: Follow the time of day' },
       'Change',
     );
     btn.addEventListener('click', () => this.show('playback'));
@@ -858,9 +858,13 @@ export class SettingsView {
     this.sync.push((s) => {
       // The scene's own sound is already playing, so it isn't offered as a blend.
       const current = o.sceneId();
-      const active = s.blend && s.blend !== current ? s.blend : '';
+      // A saved blend for a scene that no longer exists counts as none. When the saved blend is
+      // the scene on screen it stays saved (it comes back on other scenes), its chip is hidden,
+      // and "None" is left unchecked so choosing it really clears the blend.
+      const saved = o.scenes.some((sc) => sc.id === s.blend) ? s.blend : '';
+      const active = saved !== current ? saved : '';
       for (const i of inputs) {
-        i.checked = i.value === active;
+        i.checked = i.value === saved;
         const own = i.value !== '' && i.value === current;
         i.disabled = own;
         i.closest('.chip')?.toggleAttribute('hidden', own);

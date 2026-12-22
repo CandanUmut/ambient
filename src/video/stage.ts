@@ -91,7 +91,8 @@ export class Stage {
 
   resume(): void {
     this.visible = true;
-    if (!this.still) for (const l of this.layers) l.player.play();
+    if (this.still) return; // nothing plays, so nothing needs caching ahead
+    for (const l of this.layers) l.player.play();
     this.scheduleWarmCache();
   }
 

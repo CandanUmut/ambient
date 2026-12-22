@@ -135,3 +135,17 @@ Full report: [review-design-2.md](review-design-2.md).
 | M9  | Copy                                                    | US spelling throughout, a new meta description, "Sleep after", "About Hearth"                                                           |
 
 Signature moments built: **the minute settles** (only the digits that changed fade in), **lighting the room** (the picture rises from near-black on Begin and on waking, and the text arrives last) and **through the alcove** (the mark's arch is the Scenes icon and the shape of every scene card). "Evening light" (ink warming with the hour) is the next step on top of night dimming.
+
+## Code Reviewer, round 3 (this session's features)
+
+Full report: [review-code-3.md](review-code-3.md). All findings are fixed:
+
+- **H1 (lighting never showed; waking stayed dark for 90 s):** the rules are reordered so the starting frame wins. The 90 s night fade is now a temporary `night-fade` class, added only while the hour turns. New e2e test.
+- **M1 (focus lost after Playback → Back):** the night note's button no longer shares the link's `data-goto`. Asserted in e2e.
+- **M2 (blend couldn't be cleared on its own scene):** "None" stays unchecked while a blend is saved, and an unknown blend id counts as none (L6). New e2e test.
+- **L1/L2/L3:** the night state reads the clock once per change, refreshes on visibility and focus, and the slow fade beats the sheet's quick transition.
+- **L4:** Still picture doesn't pre-cache video.
+- **L5:** a blend that fails offline isn't refetched on every slider step.
+- **L7:** the night note's button has a full accessible name.
+- **L8:** 9:59 → 10:00 settles every digit.
+- **Older bugs:** the sleep timer's sound now fades over 30 s, as the picture does. With seconds shown, the colon is no longer rebuilt every second, so it actually breathes. Covered by a new unit test.

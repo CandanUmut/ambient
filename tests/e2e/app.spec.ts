@@ -177,6 +177,33 @@ test.describe('Hearth', () => {
       .toMatchObject({ blend: 'rain' });
   });
 
+  test('lighting the room: the picture rises from dark after Begin', async ({ page }) => {
+    await page.clock.install({ time: new Date(2026, 11, 20, 14, 0, 0) });
+    await page.goto('./');
+    await page.locator('#begin-quiet').click();
+    // Mid-moment the dim layer is well above its resting 0, then it settles back.
+    await page.clock.runFor(800);
+    const mid = Number(await page.locator('.dim').evaluate((e) => getComputedStyle(e).opacity));
+    expect(mid).toBeGreaterThan(0.3);
+    await page.clock.runFor(4000);
+    await expect(page.locator('.dim')).toHaveCSS('opacity', '0');
+  });
+
+  test('a blend saved for the scene on screen can still be cleared', async ({ page }) => {
+    await seed(page, { visited: true, weather: false, scene: 'rain', blend: 'rain' });
+    await page.goto('./');
+    await page.locator('#btn-settings').click();
+    const sheet = page.locator('#settings');
+    await sheet.getByRole('button', { name: /^Playback/ }).click();
+    await sheet.getByRole('radio', { name: 'None' }).check({ force: true });
+    await expect
+      .poll(async () => JSON.parse((await page.evaluate(() => localStorage.getItem('hearth:v1')))!))
+      .toMatchObject({ blend: '' });
+    // Back to the main view: focus lands on the Playback link, not on <body>.
+    await sheet.locator('.view:not([hidden]) .btn--back').click();
+    await expect(sheet.getByRole('button', { name: /^Playback/ })).toBeFocused();
+  });
+
   test('sound toggle starts Web Audio and remembers the choice', async ({ page }) => {
     await trackAudio(page);
     await seed(page, { visited: true });

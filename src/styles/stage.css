@@ -194,19 +194,21 @@
   transition: opacity var(--t-slow) var(--ease);
 }
 
+/* Order matters below: later rules win, from the most ordinary moment to the most special. */
+.app.sheet-open .dim {
+  transition: opacity var(--t-slow) var(--ease);
+}
+
+/* Night dimming arrives and leaves slowly, like the light in a room (only while the hour
+   changes; the Dim slider itself stays quick). */
+.app.night-fade .dim {
+  transition: opacity 90s var(--ease-inout);
+}
+
 /* Lighting the room: on the first Begin and on waking from the sleep timer, the picture rises
    from near-black like a lamp being lit, and the text arrives last. */
-.app[data-lighting] .dim {
-  opacity: 0.92;
-  transition: none;
-}
 .app.is-lit .dim {
   transition: opacity 2400ms var(--ease-inout);
-}
-.app[data-lighting] .clock-frame,
-.app[data-lighting] .weather {
-  opacity: 0 !important;
-  transition: none !important;
 }
 .app.is-lit .clock-frame,
 .app.is-lit .weather {
@@ -221,13 +223,15 @@
     transition: opacity 600ms var(--ease) !important;
   }
 }
-
-/* Night dimming arrives and leaves slowly, like the light in a room. */
-.app[data-night] .dim {
-  transition: opacity 90s var(--ease-inout);
+/* The starting point of the moment (one frame): after .is-lit so it wins. */
+.app[data-lighting] .dim {
+  opacity: 0.92;
+  transition: none;
 }
-.app.sheet-open .dim {
-  transition: opacity var(--t-slow) var(--ease);
+.app[data-lighting] .clock-frame,
+.app[data-lighting] .weather {
+  opacity: 0 !important;
+  transition: none !important;
 }
 
 /* Sleep timer ran out: a very slow fade almost to black (any tap brings it back). */

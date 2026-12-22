@@ -87,6 +87,8 @@ export class AudioEngine {
   private layerLevel = 0.4;
   private layer: Voice | null = null;
   private layerGen = 0;
+  /** A blend sound that failed to load (offline): not retried until the blend changes. */
+  private layerFailed = '';
   private generation = 0;
   private offTimer = 0;
   private readonly opus = preferOpus();
@@ -128,13 +130,16 @@ export class AudioEngine {
       this.sync(fadeSeconds);
       return;
     }
-    this.applyMaster(0.6);
+    this.applyMaster(fadeSeconds);
     const gen = ++this.generation;
-    this.offTimer = window.setTimeout(() => {
-      if (gen !== this.generation || this.enabled) return;
-      this.stopAll();
-      this.sync(0);
-    }, 800);
+    this.offTimer = window.setTimeout(
+      () => {
+        if (gen !== this.generation || this.enabled) return;
+        this.stopAll();
+        this.sync(0);
+      },
+      fadeSeconds * 1000 + 200,
+    );
   }
 
   /** Switches to a scene's sound with an equal-power crossfade. */
@@ -146,6 +151,7 @@ export class AudioEngine {
   /** Blends another scene's sound under the current one, at `level` (0–1); null removes it. */
   setLayer(scene: Scene | null, level: number): void {
     const changed = scene?.id !== this.layerScene?.id;
+    if (changed) this.layerFailed = '';
     this.layerScene = scene;
     this.layerLevel = level;
     if (!this.ctx) return;
@@ -156,7 +162,7 @@ export class AudioEngine {
     if (!scene) return;
     if (this.layer) {
       rampTo(this.layer.gain.gain, this.ctx, this.layerGain(scene), 0.3);
-    } else if (this.enabled) {
+    } else if (this.enabled && this.layerFailed !== scene.id) {
       void this.startLayer(scene);
     }
   }
@@ -171,6 +177,7 @@ export class AudioEngine {
     try {
       buffer = await this.load(scene);
     } catch {
+      if (gen === this.layerGen) this.layerFailed = scene.id;
       return;
     }
     if (gen !== this.layerGen || !this.ctx || !this.master || !this.enabled) return;
@@ -219,7 +226,11 @@ export class AudioEngine {
     if (!ctx) return;
     if (this.enabled && this.visible) {
       if (this.scene && this.voice?.sceneId !== this.scene.id) void this.start(this.scene, 0);
-      if (this.layerScene && this.layer?.sceneId !== this.layerScene.id) {
+      if (
+        this.layerScene &&
+        this.layer?.sceneId !== this.layerScene.id &&
+        this.layerFailed !== this.layerScene.id
+      ) {
         void this.startLayer(this.layerScene);
       }
       ctx.resume().then(

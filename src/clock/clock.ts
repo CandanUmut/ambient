@@ -82,26 +82,8 @@ export class Clock {
     this.last = key;
     // Split "9:41" so the separator can breathe on its own (CSS, compositor-only), and wrap
     // only the digits that changed since the last minute so they can settle in.
-    const prev = this.lastHm;
-    this.lastHm = t.hm;
-    const animate = !!prev && prev.length === t.hm.length && prev !== t.hm;
-    const run = (text: string, offset: number): (string | HTMLElement)[] =>
-      [...text].map((ch, i) => {
-        if (!animate || prev[offset + i] === ch) return ch;
-        const s = document.createElement('span');
-        s.className = 'clock__digit is-new';
-        s.textContent = ch;
-        return s;
-      });
-    const m = /^(\d+)(\D)(\d+)$/.exec(t.hm);
-    if (m) {
-      const colon = document.createElement('span');
-      colon.className = 'clock__colon';
-      colon.textContent = m[2]!;
-      this.hm.replaceChildren(...run(m[1]!, 0), colon, ...run(m[3]!, m[1]!.length + m[2]!.length));
-    } else {
-      this.hm.textContent = t.hm;
-    }
+    // Only when the minute changes: the colon element (and its breathing) survives seconds.
+    if (t.hm !== this.lastHm) this.renderHm(t.hm);
     this.ss.textContent = this.opts.seconds ? t.ss : '';
     this.ss.hidden = !this.opts.seconds;
     this.period.textContent = t.period;
@@ -113,6 +95,35 @@ export class Clock {
       'aria-label',
       `${t.hm}${t.period ? ' ' + t.period : ''}${this.opts.date ? ', ' + t.date : ''}`,
     );
+  }
+
+  /**
+   * Splits "9:41" so the separator can breathe on its own (CSS, compositor-only), and wraps
+   * the digits that changed since the last minute so they settle in. When the hour gains or
+   * loses a digit (9:59 → 10:00), every digit is new.
+   */
+  private renderHm(hm: string): void {
+    const prev = this.lastHm;
+    this.lastHm = hm;
+    const animate = !!prev && prev !== hm;
+    const sameShape = prev.length === hm.length;
+    const run = (text: string, offset: number): (string | HTMLElement)[] =>
+      [...text].map((ch, i) => {
+        if (!animate || (sameShape && prev[offset + i] === ch)) return ch;
+        const s = document.createElement('span');
+        s.className = 'clock__digit is-new';
+        s.textContent = ch;
+        return s;
+      });
+    const m = /^(\d+)(\D)(\d+)$/.exec(hm);
+    if (m) {
+      const colon = document.createElement('span');
+      colon.className = 'clock__colon';
+      colon.textContent = m[2]!;
+      this.hm.replaceChildren(...run(m[1]!, 0), colon, ...run(m[3]!, m[1]!.length + m[2]!.length));
+    } else {
+      this.hm.textContent = hm;
+    }
   }
 
   /** Burn-in protection: move to a new tiny offset; CSS animates it over 3 s. */
