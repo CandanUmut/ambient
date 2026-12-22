@@ -220,6 +220,8 @@
 
 .clock__date {
   margin-top: calc(var(--clock-size) * 0.1);
+  /* Inter's sturdier text cut for small spaced capitals over video. */
+  font-variation-settings: 'opsz' 14;
   font-size: clamp(0.75rem, calc(var(--clock-size) * 0.125), 1.3rem);
   font-weight: 460;
   letter-spacing: var(--caps-track);
@@ -276,6 +278,7 @@
   text-shadow: var(--text-shadow-big);
 }
 .weather__cond {
+  font-variation-settings: 'opsz' 14;
   font-size: clamp(0.75rem, calc(var(--clock-size) * 0.11), 1.125rem);
   font-weight: 460;
   letter-spacing: var(--caps-track);

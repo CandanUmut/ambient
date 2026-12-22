@@ -87,6 +87,58 @@ test.describe('bright scenes, other positions', () => {
   }
 });
 
+test.describe('faces and formats', () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+  const looks = [
+    { name: 'serif', set: { typeface: 'serif' } },
+    { name: 'geometric', set: { typeface: 'geometric', weight: 'light' } },
+    { name: 'mono-24h-seconds', set: { typeface: 'mono', hour12: false, seconds: true } },
+  ];
+  for (const look of looks) {
+    test(`face ${look.name}`, async ({ page }) => {
+      await page.clock.install({ time: new Date(2026, 11, 20, 21, 41, 7) });
+      await page.clock.resume();
+      await withWeather(page);
+      await seed(page, {
+        visited: true,
+        weatherAsked: true,
+        tempUnit: 'c',
+        scene: 'ocean',
+        ...look.set,
+      });
+      await page.goto('./');
+      await videoPlaying(page);
+      await page.evaluate(() => (document.getElementById('app')!.dataset.controls = 'hidden'));
+      await page.waitForTimeout(1500);
+      await page.screenshot({ path: `${OUT}/face-${look.name}-laptop.jpg`, quality: 82 });
+    });
+  }
+
+  test('title card from the bottom with the clock top-left', async ({ page }) => {
+    await page.clock.install({ time: new Date(2026, 11, 20, 21, 41, 0) });
+    await page.clock.resume();
+    await seed(page, { visited: true, weather: false, clockPosition: 'top-left' });
+    await page.goto('./');
+    await videoPlaying(page);
+    await page.keyboard.press('2');
+    await page.waitForTimeout(1200);
+    await page.screenshot({ path: `${OUT}/title-card-top-left-laptop.jpg`, quality: 82 });
+  });
+
+  test('weather question card', async ({ page }) => {
+    await page.clock.install({ time: new Date(2026, 11, 20, 21, 41, 0) });
+    await page.clock.resume();
+    await seed(page, { visited: true, scene: 'sky' });
+    await page.goto('./');
+    await videoPlaying(page);
+    await page.mouse.click(720, 300); // the question follows the first gesture
+    await page.evaluate(() => (document.getElementById('app')!.dataset.controls = 'hidden'));
+    await page.locator('.ask').waitFor({ state: 'visible', timeout: 15_000 });
+    await page.waitForTimeout(800);
+    await page.screenshot({ path: `${OUT}/weather-question-laptop.jpg`, quality: 82 });
+  });
+});
+
 test.describe('panels', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
   test('laptop settings, appearance, weather, about and scene tray', async ({ page }) => {

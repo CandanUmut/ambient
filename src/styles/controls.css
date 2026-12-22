@@ -291,6 +291,12 @@
     opacity 1200ms var(--ease-inout),
     transform 1200ms var(--ease-inout);
 }
+/* With the clock in the top-left corner, the title card announces from the bottom instead. */
+.app[data-clock-position='top-left'] .scene-title {
+  top: auto;
+  /* Above the bar, which shares the bottom centre. */
+  bottom: calc(var(--bar-bottom) + var(--bar-height) + 24px);
+}
 .scene-title.is-shown {
   opacity: 1;
   transform: none;
@@ -307,6 +313,7 @@
     0 2px 24px rgb(0 0 0 / 0.5);
 }
 .scene-title__sub {
+  font-variation-settings: 'opsz' 14;
   font-size: 0.75rem;
   font-weight: 550;
   letter-spacing: var(--caps-track);

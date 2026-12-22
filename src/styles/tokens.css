@@ -19,7 +19,7 @@
   --glass: color-mix(in oklab, rgb(20 16 13 / 0.56) 92%, var(--accent));
   --glass-strong: color-mix(in oklab, rgb(22 17 14 / 0.86) 95%, var(--accent));
   --hairline: rgb(255 244 232 / 0.1);
-  --hairline-accent: color-mix(in oklab, rgb(255 244 232 / 0.1) 70%, var(--accent) 30%);
+  --hairline-accent: color-mix(in oklab, rgb(255 244 232 / 0.1) 82%, var(--accent) 18%);
   --hover: rgb(255 244 232 / 0.08);
   --press: rgb(255 244 232 / 0.13);
   --selected: rgb(255 244 232 / 0.15);

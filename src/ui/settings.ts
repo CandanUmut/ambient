@@ -304,7 +304,7 @@ export class SettingsView {
               ['F', 'full screen'],
               ['H', 'hide text'],
             ] as const
-          ).flatMap(([k, d], i) => [i ? ' · ' : '', h('kbd', {}, k), ` ${d}`]),
+          ).map(([k, d]) => h('span', { class: 'shortcut' }, h('kbd', {}, k), ` ${d}`)),
         )
       : null;
 
@@ -459,11 +459,12 @@ export class SettingsView {
         custom.click();
       }
     });
+    const customDot = h('span', { class: 'swatch__dot', html: icons.plus });
     const customSwatch = h(
       'label',
       { class: 'swatch swatch--custom', title: 'Custom color' },
       customRadio,
-      h('span', { class: 'swatch__dot' }),
+      customDot,
       custom,
     );
     // A real pointer click (detail > 0) opens the picker; one label click can arrive twice.
@@ -503,7 +504,10 @@ export class SettingsView {
       for (const i of swatches.querySelectorAll<HTMLInputElement>('.swatch__input')) {
         i.checked = preset ? i.value === preset.hex : i.value === 'custom';
       }
-      if (!preset && s.textColor !== 'scene') custom.value = s.textColor;
+      if (!preset && s.textColor !== 'scene') {
+        custom.value = s.textColor;
+        customDot.style.setProperty('--c', s.textColor); // the dot fills with the chosen colour
+      }
       colorTitle.textContent = colorName(s.textColor);
     });
 

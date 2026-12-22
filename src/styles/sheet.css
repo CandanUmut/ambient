@@ -399,22 +399,40 @@
 .tile__sample {
   font-size: 1.75rem;
   line-height: 1;
-  font-weight: 300;
+  /* The weight you will get: each face's own weight map, at the chosen weight. */
+  font-weight: var(--tw-thin);
   color: var(--ink);
 }
+.app[data-weight='light'] .tile__sample {
+  font-weight: var(--tw-light);
+}
+.app[data-weight='regular'] .tile__sample {
+  font-weight: var(--tw-regular);
+}
 .face-modern {
+  --tw-thin: 200;
+  --tw-light: 300;
+  --tw-regular: 420;
   font-family: 'Inter Variable', var(--font);
   font-feature-settings: 'ss01' 1;
-  font-weight: 250;
 }
 .face-serif {
+  --tw-thin: 250;
+  --tw-light: 340;
+  --tw-regular: 450;
   font-family: 'Fraunces Variable', Georgia, serif;
   font-variation-settings: 'SOFT' 100;
 }
 .face-geometric {
+  --tw-thin: 200;
+  --tw-light: 300;
+  --tw-regular: 400;
   font-family: 'Jost Variable', var(--font);
 }
 .face-mono {
+  --tw-thin: 200;
+  --tw-light: 300;
+  --tw-regular: 400;
   font-family: 'Geist Mono Variable', ui-monospace, monospace;
   letter-spacing: -0.04em;
 }
@@ -457,7 +475,21 @@
   background: linear-gradient(135deg, #f2ede6 50%, var(--accent) 50%);
 }
 .swatch--custom .swatch__dot {
-  background: conic-gradient(#f2b880, #eac5bc, #d3dfec, #cad8b8, #f2b880);
+  display: grid;
+  place-items: center;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--ink-3);
+  color: var(--ink-2);
+}
+.swatch--custom .swatch__dot svg {
+  width: 18px;
+  height: 18px;
+}
+.swatch--custom .swatch__input:checked + .swatch__dot {
+  background: var(--c, transparent);
+}
+.swatch--custom .swatch__input:checked + .swatch__dot svg {
+  opacity: 0;
 }
 .swatch__input:checked + .swatch__dot {
   box-shadow:
@@ -558,6 +590,9 @@
 
 /* ---- laptop shortcut line ------------------------------------------------------------------ */
 .shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 14px;
   padding: var(--s3) 0 var(--s1);
   border-top: 1px solid var(--hairline);
   font-size: 0.8125rem;
@@ -688,7 +723,8 @@
 }
 
 .switch:checked {
-  background: var(--accent);
+  /* The scene's hue at about 60 % chroma: on, without being the loudest thing in the panel. */
+  background: color-mix(in oklab, var(--accent) 58%, rgb(255 255 255 / 0.1));
 }
 
 .switch:focus-visible {

@@ -24,6 +24,7 @@ export const icons = {
   back: svg('<path d="m14.25 6.75-5.25 5.25 5.25 5.25"/>'),
   chevron: svg('<path d="m9.75 6.75 5.25 5.25-5.25 5.25"/>'),
   check: svg('<path d="m6.5 12.5 3.5 3.5 7.5-8"/>'),
+  plus: svg('<path d="M12 5.5v13M5.5 12h13"/>'),
 } as const;
 
 /**

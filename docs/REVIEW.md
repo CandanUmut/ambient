@@ -149,3 +149,25 @@ Full report: [review-code-3.md](review-code-3.md). All findings are fixed:
 - **L7:** the night note's button has a full accessible name.
 - **L8:** 9:59 → 10:00 settles every digit.
 - **Older bugs:** the sleep timer's sound now fades over 30 s, as the picture does. With seconds shown, the colon is no longer rebuilt every second, so it actually breathes. Covered by a new unit test.
+
+## Design critic round 2: the Low items
+
+All of L2–L9 from [review-design-2.md](review-design-2.md) are done:
+
+- **L2:** typeface tiles show each face's real weight at the chosen setting.
+- **L3:** the shortcut list is spaced without dots.
+- **L4:** the custom colour is a hairline ring with a "+", filled with the chosen colour once picked.
+- **L5:** switches use about 60 % of the accent's chroma.
+- **L6:** the bar's ring is an 18 % accent mix.
+- **L7:** small spaced capitals use Inter's text optical size (opsz 14).
+- **L8:** with the clock top-left, the title card announces above the bar.
+- **L9:** new screenshots cover Serif, Geometric, and Mono at 24 h with seconds; the title card with the clock top-left; and the weather question.
+
+## Long-run performance: forest and sky
+
+| scene  | min | main CPU % | GPU proc % | dropped % | heap MB start→end | decoder    |
+| ------ | --- | ---------- | ---------- | --------- | ----------------- | ---------- |
+| forest | 5.0 | 0.14       | 7.7        | 0.011     | 1.88 → 1.72       | D3D11 (HW) |
+| sky    | 5.0 | 0.12       | 6.8        | 0.022     | 1.76 → 2.01       | D3D11 (HW) |
+
+These match the first three scenes. Raw data: `docs/perf/perf-forest.json`, `docs/perf/perf-sky.json`.
