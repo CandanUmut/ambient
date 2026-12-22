@@ -107,3 +107,9 @@ The full report is in [review-ux.md](review-ux.md): axe-core, keyboard and focus
 | M12 | Text peeks around the tablet sheet                                 | Fixed: it steps back while the sheet is open (except while previewing Appearance)                                                                       |
 
 Product additions shipped from its list: swipe between scenes, the sleep timer, press-and-hold for picture only.
+
+## New scenes: Forest stream and Open sky
+
+- **Forest stream:** Pexels 9661896 (I Am Sorin) with Freesound 517913 (enhuber, CC0). The tripod creeps left about 0.14 px/s at 4K (measured), so a linear follow-crop holds the picture still. The over-saturated source grade is softened to natural greens, with a light temporal denoise before the loop is cut. The 1080p cap is raised to 5.2 Mb/s for the foliage and white water (25.8 MB, within budget). The poster falls back to 1280 wide, because dense foliage can't fit 150 KB at 1080p without blocking.
+- **Open sky:** Pexels 10221670 (Tom Fisk), real time, not a timelapse, with Freesound 847257 (Sandy-Ogilvie, CC0). The sun's position and the sky's brightness were measured and are steady from 6 to 54 s, so the 40 s loop (8–48 s) never shows two suns at the seam.
+- **Media QA:** the handle check now compares against the scene's own motion. On fine detail, the head and the handle (identical source frames) differ by encoder noise: 2.0 mean abs on the forest, against 3.1 of normal frame-to-frame motion. A misaligned handle shows a much larger error.

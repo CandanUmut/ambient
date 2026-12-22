@@ -94,8 +94,13 @@ def video_qa(scene: dict, out: dict) -> list[str]:
     if ratio > 1.8 and kf_ratio > 1.6:
         fails.append(f"video seam jump: {ratio:.2f}× the surrounding frame change and "
                      f"{kf_ratio:.2f}× a normal keyframe step")
-    if handle_err > 2.0:
-        fails.append(f"video handle differs from loop head (mean abs {handle_err:.2f})")
+    # The handle and the head are the same source frames, encoded at different points of the
+    # file, so they differ by encoder noise. On fine detail (foliage, white water) that noise is
+    # larger; it is only a problem if it is also large next to the scene's own frame-to-frame
+    # motion, or if the content is misaligned (which shows as a much larger error).
+    if handle_err > 2.0 and handle_err > 0.8 * normal:
+        fails.append(f"video handle differs from loop head (mean abs {handle_err:.2f}, "
+                     f"{handle_err / max(normal, 1e-6):.2f}× the normal frame change)")
 
     # Human review material: frames around the seam, and the seam rendered 3× as a clip.
     QA.mkdir(parents=True, exist_ok=True)

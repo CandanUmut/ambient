@@ -62,7 +62,7 @@ test.describe('Hearth', () => {
     await page.locator('#btn-scenes').click();
     await expect(page.locator('#tray')).toBeVisible();
     const cards = page.locator('.card');
-    await expect(cards).toHaveCount(3);
+    await expect(cards).toHaveCount(5);
     await cards.nth(1).click();
     expect(await currentScene(page)).toContain('/rain/');
     // During the crossfade both layers exist; afterwards only the new one remains.

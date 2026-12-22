@@ -140,6 +140,100 @@
           "changes": "Trimmed to a seamless loop, low rumble filtered, loudness-normalized"
         }
       ]
+    },
+    {
+      "id": "forest",
+      "name": "Forest stream",
+      "tagline": "Birdsong by the water",
+      "accent": "#a3b98a",
+      "textShade": 1.5,
+      "poster": "media/forest/poster.webp",
+      "video": {
+        "loopSeconds": 40.006633,
+        "handleSeconds": 1.001,
+        "sources": {
+          "1080": "media/forest/video-1080.mp4",
+          "720": "media/forest/video-720.mp4"
+        }
+      },
+      "audio": {
+        "loopSeconds": 100,
+        "handleSeconds": 0.5,
+        "m4a": "media/forest/audio.m4a",
+        "webm": "media/forest/audio.webm",
+        "gainDb": 0
+      },
+      "credits": [
+        {
+          "kind": "Video",
+          "title": "Landscape with stream in forest",
+          "author": "I Am Sorin",
+          "authorUrl": "https://www.pexels.com/@iamsorin/",
+          "sourceUrl": "https://www.pexels.com/video/landscape-with-stream-in-forest-9661896/",
+          "source": "Pexels",
+          "license": "Pexels License",
+          "licenseUrl": "https://www.pexels.com/license/",
+          "changes": "Cropped to follow a slow camera drift, trimmed to a seamless loop, colour softened, re-encoded"
+        },
+        {
+          "kind": "Sound",
+          "title": "Birds singing at stream",
+          "author": "enhuber",
+          "authorUrl": "https://freesound.org/people/enhuber/",
+          "sourceUrl": "https://freesound.org/people/enhuber/sounds/517913/",
+          "source": "Freesound",
+          "license": "CC0 1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "changes": "Trimmed to a seamless loop, loudness-normalized"
+        }
+      ]
+    },
+    {
+      "id": "sky",
+      "name": "Open sky",
+      "tagline": "Clouds drifting at sunset",
+      "accent": "#e8b48c",
+      "textShade": 1.2,
+      "poster": "media/sky/poster.webp",
+      "video": {
+        "loopSeconds": 40.006633,
+        "handleSeconds": 1.001,
+        "sources": {
+          "1080": "media/sky/video-1080.mp4",
+          "720": "media/sky/video-720.mp4"
+        }
+      },
+      "audio": {
+        "loopSeconds": 100,
+        "handleSeconds": 0.5,
+        "m4a": "media/sky/audio.m4a",
+        "webm": "media/sky/audio.webm",
+        "gainDb": 0
+      },
+      "credits": [
+        {
+          "kind": "Video",
+          "title": "Cloudy Sky at Sunset",
+          "author": "Tom Fisk",
+          "authorUrl": "https://www.pexels.com/@tomfisk/",
+          "sourceUrl": "https://www.pexels.com/video/cloudy-sky-at-sunset-10221670/",
+          "source": "Pexels",
+          "license": "Pexels License",
+          "licenseUrl": "https://www.pexels.com/license/",
+          "changes": "Trimmed to a seamless loop, lightly graded, re-encoded"
+        },
+        {
+          "kind": "Sound",
+          "title": "Wind Over Holehead Hill",
+          "author": "Sandy-Ogilvie",
+          "authorUrl": "https://freesound.org/people/Sandy-Ogilvie/",
+          "sourceUrl": "https://freesound.org/people/Sandy-Ogilvie/sounds/847257/",
+          "source": "Freesound",
+          "license": "CC0 1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "changes": "Trimmed to a seamless loop, loudness-normalized"
+        }
+      ]
     }
   ]
 }

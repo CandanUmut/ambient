@@ -35,7 +35,7 @@ process_scene() {
 
   # Defaults; recipes override.
   local VIDEO_SRC="" VIDEO_START=0 VIDEO_LOOP=40 VIDEO_XFADE=3 VIDEO_HANDLE=1 VIDEO_FPS=""
-  local VIDEO_GRADE="null" VIDEO_CROP="" VIDEO_STABILIZE=0 CRF_1080=21 CRF_720=22
+  local VIDEO_GRADE="null" VIDEO_CROP="" VIDEO_STABILIZE=0 CRF_1080=21 CRF_720=22 MAXRATE_1080=4.5M
   local AUDIO_SRC="" AUDIO_START=0 AUDIO_LOOP=90 AUDIO_XFADE=4 AUDIO_HANDLE=0.5 AUDIO_FILTER="anull"
   # shellcheck disable=SC1090
   source "$recipe"
@@ -89,7 +89,7 @@ process_scene() {
     -sc_threshold 0 -movflags +faststart -tag:v avc1 -an -map_metadata -1)
 
   log "$id: encode 1080p"
-  "${FF[@]}" -i "$w/master.mp4" "${x264[@]}" -level:v 4.1 -crf "$CRF_1080" -maxrate 4.5M -bufsize 9M \
+  "${FF[@]}" -i "$w/master.mp4" "${x264[@]}" -level:v 4.1 -crf "$CRF_1080" -maxrate "$MAXRATE_1080" -bufsize 9M \
     "$o/video-1080.mp4"
   log "$id: encode 720p"
   "${FF[@]}" -i "$w/master.mp4" -vf "scale=1280:720:flags=lanczos" "${x264[@]}" -level:v 3.1 \
@@ -104,6 +104,12 @@ process_scene() {
     if ((size <= 150000 || q <= 40)); then break; fi
     q=$((q - 8))
   done
+  # Dense detail (e.g. foliage) won't fit at full size without blocking: use a 1280-wide poster.
+  # It is only on screen for a moment before the video takes over.
+  if ((size > 150000)); then
+    "${FF[@]}" -i "$o/video-1080.mp4" -frames:v 1 -vf "scale=1280:-2:flags=lanczos" \
+      -c:v libwebp -quality 40 -compression_level 6 "$o/poster.webp"
+  fi
   fi
 
   if [[ "${ONLY:-}" != "video" ]]; then

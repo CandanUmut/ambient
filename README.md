@@ -8,7 +8,7 @@ once, and leave it running.
 
 ![Hearth – fireplace scene on a laptop](docs/screenshots/fireplace-laptop-1440.jpg)
 
-- **Scenes:** Fireside · Rain on glass · Ocean at dusk. Seamless video loops with matching
+- **Scenes:** Fireside · Rain on glass · Ocean at dusk · Forest stream · Open sky. Seamless video loops with matching
   ambient sound that loops gaplessly.
 - **Simple by default, yours if you want:** show the clock, the date and the weather, or any mix,
   down to the picture alone. Choose from four typefaces (Modern, Serif, Geometric, Mono), six colours or
@@ -28,7 +28,7 @@ once, and leave it running.
 | ----------------------- | ------------------------------------------------------------------------------------------------ |
 | Start                   | Tap anywhere: it goes full screen, keeps the screen awake, and fades the sound in if sound is on |
 | Show the controls       | Tap, move the mouse or press a key. They fade away after 4 s                                     |
-| Change scene            | Scenes button, or keys **1–9** on a laptop                                                       |
+| Change scene            | Scenes button, swipe left/right on a tablet, or keys **1–9** on a laptop                         |
 | Sound on/off and volume | Speaker button and its slider, or **S**                                                          |
 | Full screen             | Corner button, or **F**                                                                          |
 | Settings                | Sliders button: what's on screen, position, dim, then Appearance, Weather, Playback and About    |
