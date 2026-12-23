@@ -40,19 +40,17 @@ test('Enter on the welcome screen begins with sound', async ({ page }) => {
   await expect(page.locator('#btn-sound')).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('leaving full screen is remembered', async ({ page }) => {
-  await seed(page, { visited: true, weather: false });
+test('full screen only ever comes from its button', async ({ page }) => {
   await page.goto('./');
   const full = () => page.evaluate(() => !!document.fullscreenElement);
-  await page.mouse.click(640, 300);
-  await expect.poll(full).toBe(true);
-  await page.keyboard.press('f');
-  await expect.poll(full).toBe(false);
-  await expect.poll(() => stored(page)).toMatchObject({ autoFullscreen: false });
-  await page.reload();
+  await page.locator('#begin').click();
   await page.mouse.click(640, 300);
   await page.waitForTimeout(500);
   expect(await full()).toBe(false);
+  await page.keyboard.press('f');
+  await expect.poll(full).toBe(true);
+  await page.keyboard.press('f');
+  await expect.poll(full).toBe(false);
 });
 
 test.describe('on an iPhone', () => {

@@ -199,12 +199,24 @@
   .btn__unit {
     display: none;
   }
-  .btn--sleep:not([hidden]) ~ .sound.is-on .volume {
+  .sound.is-on .volume {
     width: 60px;
   }
-  .btn--sleep:not([hidden]) ~ .sound .volume .range {
+  .sound .volume .range {
     width: 48px;
     margin-right: 8px;
+  }
+  .btn--sleep:not([hidden]) ~ .sound .volume {
+    display: none;
+  }
+}
+/* The smallest phones: the volume is on the side of the phone. */
+@media (max-width: 370px) {
+  .bar .btn {
+    width: 44px;
+  }
+  .sound.is-on .volume {
+    display: none;
   }
 }
 

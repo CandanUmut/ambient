@@ -170,7 +170,7 @@ test('the clock can be placed with the clock in sight, also on a phone', async (
     isMobile: true,
   });
   const page = await context.newPage();
-  await seed(page, { visited: true, weather: false, autoFullscreen: false });
+  await seed(page, { visited: true, weather: false });
   await page.goto('./');
   await page.locator('#btn-settings').tap();
   await page.locator('[data-goto="appearance"]').tap();

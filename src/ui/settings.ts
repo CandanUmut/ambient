@@ -279,6 +279,7 @@ export class SettingsView {
           ...(
             [
               [`1–${Math.min(9, o.scenes.length)}`, 'scenes'],
+              ['P', 'pause'],
               ['S', 'sound'],
               ['F', 'full screen'],
               ['H', 'hide text'],
@@ -748,6 +749,7 @@ export class SettingsView {
               [
                 [`1–${Math.min(9, o.scenes.length)}`, 'Scenes'],
                 ['← →', 'Next or previous scene'],
+                ['P', 'Pause or play'],
                 ['S', 'Sound on / off'],
                 ['F', 'Full screen'],
                 ['H', 'Hide or show the text'],

@@ -36,6 +36,8 @@ const HOLD_MS = 600;
 const NIGHT_DIM = 0.4;
 /** A first visit at night starts in full light, and dims once there has been time to look. */
 const FIRST_NIGHT_MS = 20_000;
+/** Things that answer to Space themselves. */
+const CONTROLS = 'button, a, input, label, [role="radio"]';
 /** The one-time question about the weather: a while after the place has opened, never on load. */
 const ASK_WEATHER_AFTER_MS = 20_000;
 const ASK_WEATHER_FOR_MS = 30_000;
@@ -64,7 +66,7 @@ function luminance(hex: string): number {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-/** Starts Hearth. `busy()` is true while a reload would be heard or would lose a sleep timer. */
+/** Starts Hearth. `busy()` is true while a reload would be heard, or would undo a pause or sleep timer. */
 export function startApp(): { busy: () => boolean } {
   const scenes = loadScenes();
   const ids = scenes.map((s) => s.id);
@@ -208,6 +210,28 @@ export function startApp(): { busy: () => boolean } {
     volume.setAttribute('aria-valuetext', `${volume.value} percent`);
     volume.tabIndex = settings.sound ? 0 : -1;
     paintRange(volume);
+  };
+  // Paused: the picture and the sound both rest, for a phone call or a moment of quiet.
+  let paused = false;
+  const btnPause = byId<HTMLButtonElement>('btn-pause');
+  const renderPause = () => {
+    btnPause.innerHTML = paused ? icons.play : icons.pause;
+    btnPause.setAttribute('aria-label', paused ? 'Play' : 'Pause');
+    if (fine) btnPause.title = paused ? 'Play (P)' : 'Pause (P)';
+  };
+  const setPaused = (on: boolean) => {
+    if (on === paused) return;
+    paused = on;
+    renderPause();
+    if (on) stage.pause();
+    else stage.resume();
+    audio.setEnabled(!on && settings.sound, on ? 0.5 : 1.2); // the saved preference stays
+    if (on) wakeLock.release();
+    else {
+      audio.unlock();
+      void wakeLock.acquire();
+    }
+    announce(on ? 'Paused' : 'Playing');
   };
   const renderFullscreen = () => {
     const full = isFullscreen();
@@ -443,6 +467,8 @@ export function startApp(): { busy: () => boolean } {
     },
     () => {
       asleep = true;
+      paused = false; // waking up means playing
+      renderPause();
       app.dataset.asleep = '';
       audio.setEnabled(false, 30); // the saved sound preference stays as it is
       wakeLock.release(); // the device may now sleep on its normal timeout
@@ -567,6 +593,7 @@ export function startApp(): { busy: () => boolean } {
     // :hover sticks after a tap on touch screens, so it only holds the controls on laptops.
     () =>
       settings.keepControls ||
+      paused || // a still picture without the button that moves it would look broken
       anyPanelOpen() ||
       // Moving through the controls by keyboard holds them. Esc alone does not: it hands focus back
       // to a button that was opened with the mouse, and the bar would never leave.
@@ -620,6 +647,7 @@ export function startApp(): { busy: () => boolean } {
   function setScene(next: Scene, change: Change = {}): void {
     // Choosing a place by hand is an answer: stop following the sky.
     if (!change.followed && settings.follow) update({ follow: false });
+    if (!change.followed) setPaused(false);
     if (next.id === scene.id) {
       stage.retry(); // asked for again after it failed to load
       return;
@@ -652,6 +680,7 @@ export function startApp(): { busy: () => boolean } {
     settings = { ...settings, sound: on };
     persist();
     renderSound();
+    if (on) setPaused(false);
     audio.setEnabled(on, on ? 2 : 0.6);
     if (on) audio.unlock(); // this click is a gesture: create/resume the AudioContext
     announce(on ? 'Sound on' : 'Sound off');
@@ -677,7 +706,6 @@ export function startApp(): { busy: () => boolean } {
 
   async function toggleFullscreen(): Promise<void> {
     if (isFullscreen()) {
-      update({ autoFullscreen: false }); // left on purpose: don't force it next time
       await exitFullscreen();
       return;
     }
@@ -690,8 +718,8 @@ export function startApp(): { busy: () => boolean } {
       );
       return;
     }
-    if (await enterFullscreen()) update({ autoFullscreen: true });
-    else toast('The browser blocked full screen. Tap the button once more.');
+    if (!(await enterFullscreen()))
+      toast('The browser blocked full screen. Tap the button once more.');
   }
 
   // ---- first run ---------------------------------------------------------------------------
@@ -745,7 +773,7 @@ export function startApp(): { busy: () => boolean } {
     window.setTimeout(() => (hint.hidden = true), 600);
   };
 
-  /** The first tap: full screen, keep the screen awake, and start sound if it's enabled. */
+  /** The first tap: keep the screen awake, and start sound if it's enabled. */
   function begin(e: Event): void {
     if (started) return;
     started = true;
@@ -762,15 +790,7 @@ export function startApp(): { busy: () => boolean } {
       settings = { ...settings, visited: true };
       persist();
     }
-    const onFullscreenButton = e.target instanceof Node && btnFull.contains(e.target);
-    if (
-      settings.autoFullscreen &&
-      fullscreenSupported() &&
-      !isFullscreen() &&
-      !onFullscreenButton
-    ) {
-      void enterFullscreen();
-    }
+    if (!paused) stage.resume(); // a phone saving power only plays video once it is touched
     void wakeLock.acquire();
     audio.unlock(); // fades sound in over 2 s when enabled
     maybeAskWeather();
@@ -792,10 +812,8 @@ export function startApp(): { busy: () => boolean } {
     // When this click is what started the sound, it must not also turn it off.
     if (!(e.timeStamp === beganAt && startedSound)) setSound(!settings.sound);
   });
-  btnFull.addEventListener('click', (e) => {
-    if (e.timeStamp === beganAt && isFullscreen()) return;
-    void toggleFullscreen();
-  });
+  btnPause.addEventListener('click', () => setPaused(!paused));
+  btnFull.addEventListener('click', () => void toggleFullscreen());
   volume.addEventListener('input', () => {
     settings = { ...settings, volume: Number(volume.value) / 100 };
     volume.setAttribute('aria-valuetext', `${volume.value} percent`);
@@ -921,9 +939,10 @@ export function startApp(): { busy: () => boolean } {
       } else if (e.key === 's' || e.key === 'S') {
         // As the first gesture with sound saved on, S means "start the sound" (begin() did that).
         if (!(e.timeStamp === beganAt && startedSound)) setSound(!settings.sound);
+      } else if (e.key === 'p' || e.key === 'P' || (e.key === ' ' && !target.closest(CONTROLS))) {
+        if (e.timeStamp !== beganAt) setPaused(!paused); // the first key starts Hearth
       } else if (e.key === 'f' || e.key === 'F') {
-        // If this key press was the first gesture, begin() already asked for full screen.
-        if (e.timeStamp !== beganAt) void toggleFullscreen();
+        void toggleFullscreen();
       } else if (e.key === 'h' || e.key === 'H') {
         toggleText();
       } else return;
@@ -939,9 +958,6 @@ export function startApp(): { busy: () => boolean } {
   onFullscreenChange(() => {
     if (!isFullscreen()) {
       leftFullscreenAt = performance.now();
-      // Esc on a laptop is as deliberate as the button. (Tablets also leave it by themselves
-      // when the screen turns off, which says nothing about what someone wants.)
-      if (fine && document.visibilityState === 'visible') update({ autoFullscreen: false });
     }
     renderFullscreen();
     wakeLock.refresh();
@@ -970,7 +986,7 @@ export function startApp(): { busy: () => boolean } {
       followDay();
       weather.wake();
       sleep.tick();
-      if (!asleep) stage.resume();
+      if (!asleep && !paused) stage.resume();
       audio.resume();
       wakeLock.refresh();
     }
@@ -1005,6 +1021,7 @@ export function startApp(): { busy: () => boolean } {
   applyLook();
   applyScene();
   renderSound();
+  renderPause();
   renderFullscreen();
   settingsView.update(settings);
   tray.setActive(scene.id);
@@ -1085,7 +1102,7 @@ export function startApp(): { busy: () => boolean } {
     else invite();
   }
 
-  return { busy: () => sleep.armed || (fine && audio.running) };
+  return { busy: () => sleep.armed || paused || (fine && audio.running) };
 }
 
 /** Where a scene opens from when no card was tapped: a tall arch in the middle of the screen. */

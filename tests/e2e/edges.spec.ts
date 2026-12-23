@@ -40,14 +40,15 @@ test('turning on Outside now opens the arch; only later changes drift in', async
 test('a location refused late interrupts nothing', async ({ page }) => {
   await page.addInitScript(() => {
     navigator.geolocation.getCurrentPosition = (_ok, no) =>
-      void setTimeout(() => no?.({ code: 1 } as GeolocationPositionError), 1500);
+      void window.addEventListener('refuse', () => no?.({ code: 1 } as GeolocationPositionError));
   });
   await seed(page, { visited: true });
   await page.goto('./');
   await page.locator('#btn-scenes').click();
   await page.getByRole('switch', { name: /Outside now/ }).check();
   await page.locator('[data-scene="ocean"]').click(); // changed my mind
-  await page.waitForTimeout(2200);
+  await page.evaluate(() => window.dispatchEvent(new Event('refuse')));
+  await page.waitForTimeout(700);
   await expect(page.locator('#settings')).toBeHidden();
   await expect(page.locator('#toast')).not.toContainText('Following the hour');
   expect(await currentScene(page)).toContain('/ocean/');

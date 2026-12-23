@@ -47,7 +47,6 @@ export const DEFAULTS: Readonly<Settings> = Object.freeze({
   blendLevel: 0.4,
   follow: false,
   weatherAsked: false,
-  autoFullscreen: true,
   swipeHinted: false,
 });
 
@@ -91,7 +90,6 @@ const validators: { [K in keyof Settings]: (v: unknown) => v is Settings[K] } = 
   blendLevel: inRange(0.1, 1),
   follow: isBool,
   weatherAsked: isBool,
-  autoFullscreen: isBool,
   swipeHinted: isBool,
 };
 
