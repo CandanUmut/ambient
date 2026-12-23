@@ -31,12 +31,18 @@ describe('Outside now', () => {
     const day = [
       [4, 0, 'fireplace'],
       [8, 10, 'sky'],
-      [12, 0, 'forest'],
+      [12, 0, 'lake'],
       [16, 0, 'sky'],
       [17, 25, 'ocean'],
       [19, 0, 'fireplace'],
     ] as const;
     for (const [h, m, scene] of day) expect(matchOutside(at(h, m), dry).scene).toBe(scene);
+  });
+
+  it('keeps the bright lake for clear days', () => {
+    expect(matchOutside(at(12), reading(0)).scene).toBe('lake');
+    expect(matchOutside(at(12), reading(3)).scene).toBe('forest');
+    expect(matchOutside(at(12), reading(45)).scene).toBe('forest');
   });
 
   it('uses the hour alone when there is no reading, or one without the sun times', () => {

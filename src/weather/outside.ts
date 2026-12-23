@@ -27,7 +27,10 @@ export function matchOutside(now: Date, reading: Reading | null): Match {
   const set = reading?.sunset ?? at(19);
   if (Math.abs(t - set) <= GOLDEN) return { scene: 'sky', why: 'The sun is going down' };
   if (Math.abs(t - rise) <= GOLDEN) return { scene: 'sky', why: 'The sun is coming up' };
-  if (t > rise && t < set) return { scene: 'forest', why: 'It’s daytime outside' };
+  if (t > rise && t < set)
+    return kind === 'clear' || kind === 'partly'
+      ? { scene: 'lake', why: 'It’s a clear day outside' }
+      : { scene: 'forest', why: 'It’s daytime outside' };
   if (t > set && t <= set + DUSK) return { scene: 'ocean', why: 'It’s dusk outside' };
   return { scene: 'fireplace', why: 'It’s dark outside' };
 }

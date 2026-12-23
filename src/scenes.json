@@ -28,7 +28,6 @@
           "kind": "Video",
           "title": "Cozy Indoor Wood Fire Flames at Night",
           "author": "Elgiba Movie",
-          "authorUrl": "https://www.pexels.com/@elgiba-movie-202383754/",
           "source": "Pexels",
           "sourceUrl": "https://www.pexels.com/video/cozy-indoor-wood-fire-flames-at-night-30715476/",
           "license": "Pexels License",
@@ -39,7 +38,6 @@
           "kind": "Sound",
           "title": "Fireplace for Six Minutes (Stereo)",
           "author": "petebuchwald",
-          "authorUrl": "https://freesound.org/people/petebuchwald/",
           "source": "Freesound",
           "sourceUrl": "https://freesound.org/people/petebuchwald/sounds/496130/",
           "license": "CC0 1.0",
@@ -76,7 +74,6 @@
           "kind": "Video",
           "title": "Rain Water Sliding Down The Glass Window Surface",
           "author": "Aleks BM",
-          "authorUrl": "https://www.pexels.com/@aleks-bm-3474052/",
           "source": "Pexels",
           "sourceUrl": "https://www.pexels.com/video/rain-water-sliding-down-the-glass-window-surface-5197762/",
           "license": "Pexels License",
@@ -87,7 +84,6 @@
           "kind": "Sound",
           "title": "Rain as heard from inside a greenhouse",
           "author": "richwise",
-          "authorUrl": "https://freesound.org/people/richwise/",
           "source": "Freesound",
           "sourceUrl": "https://freesound.org/people/richwise/sounds/724263/",
           "license": "CC0 1.0",
@@ -125,7 +121,6 @@
           "kind": "Video",
           "title": "Waves of ocean in the dusk",
           "author": "Ferdous Hasan",
-          "authorUrl": "https://www.pexels.com/video/waves-of-ocean-in-the-dusk-20013648/",
           "source": "Pexels",
           "sourceUrl": "https://www.pexels.com/video/waves-of-ocean-in-the-dusk-20013648/",
           "license": "Pexels License",
@@ -136,7 +131,6 @@
           "kind": "Sound",
           "title": "Calm ocean waves",
           "author": "SamsterBirdies",
-          "authorUrl": "https://freesound.org/people/SamsterBirdies/",
           "source": "Freesound",
           "sourceUrl": "https://freesound.org/people/SamsterBirdies/sounds/578524/",
           "license": "CC0 1.0",
@@ -173,7 +167,6 @@
           "kind": "Video",
           "title": "Landscape with stream in forest",
           "author": "I Am Sorin",
-          "authorUrl": "https://www.pexels.com/@iamsorin/",
           "sourceUrl": "https://www.pexels.com/video/landscape-with-stream-in-forest-9661896/",
           "source": "Pexels",
           "license": "Pexels License",
@@ -184,7 +177,6 @@
           "kind": "Sound",
           "title": "Birds singing at stream",
           "author": "enhuber",
-          "authorUrl": "https://freesound.org/people/enhuber/",
           "sourceUrl": "https://freesound.org/people/enhuber/sounds/517913/",
           "source": "Freesound",
           "license": "CC0 1.0",
@@ -194,16 +186,73 @@
       ]
     },
     {
+      "id": "lake",
+      "name": "Mountain lake",
+      "tagline": "A clear, still morning",
+      "sound": "Lake",
+      "accent": "#a9cbb4",
+      "textShade": 1.0,
+      "focus": "50% 50%",
+      "poster": "media/lake/poster.webp",
+      "video": {
+        "loopSeconds": 22.489,
+        "handleSeconds": 1.001,
+        "sources": {
+          "1080": "media/lake/video-1080.mp4",
+          "720": "media/lake/video-720.mp4"
+        }
+      },
+      "audio": {
+        "loopSeconds": 92,
+        "handleSeconds": 0.5,
+        "m4a": "media/lake/audio.m4a",
+        "webm": "media/lake/audio.webm",
+        "gainDb": 0
+      },
+      "credits": [
+        {
+          "kind": "Video",
+          "title": "Langbathsee_Bergsee",
+          "author": "Nicky Pe",
+          "source": "Pexels",
+          "sourceUrl": "https://www.pexels.com/video/langbathsee_bergsee-18270650/",
+          "license": "Pexels License",
+          "licenseUrl": "https://www.pexels.com/license/",
+          "changes": "One moving boat painted out, trimmed to a seamless loop, softened colours, re-encoded"
+        },
+        {
+          "kind": "Sound",
+          "title": "Gentle lapping waves - Sand Point Beach 6-20-24",
+          "author": "Ambient-X",
+          "source": "Freesound",
+          "sourceUrl": "https://freesound.org/people/Ambient-X/sounds/743342/",
+          "license": "CC BY 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+          "changes": "Trimmed to a seamless loop, filtered, mixed with the birdsong, levelled, re-encoded"
+        },
+        {
+          "kind": "Sound",
+          "title": "Ambiance montagne printemps oiseaux",
+          "author": "indieground",
+          "source": "Freesound",
+          "sourceUrl": "https://freesound.org/people/indieground/sounds/223818/",
+          "license": "CC0 1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "changes": "Birdsong only, mixed quietly under the water, re-encoded"
+        }
+      ]
+    },
+    {
       "id": "sky",
       "name": "Evening field",
-      "tagline": "Wind in the tall grass",
+      "tagline": "Wind in the wheat",
       "sound": "Wind",
-      "accent": "#f0b67a",
+      "accent": "#f0b98a",
       "textShade": 0.8,
       "focus": "50% 50%",
       "poster": "media/sky/poster.webp",
       "video": {
-        "loopSeconds": 21,
+        "loopSeconds": 60.12,
         "handleSeconds": 1,
         "sources": {
           "1080": "media/sky/video-1080.mp4",
@@ -220,20 +269,18 @@
       "credits": [
         {
           "kind": "Video",
-          "title": "Golden Hour Sunset Over Wheat Field",
-          "author": "Joshua Woroniecki",
-          "authorUrl": "https://www.pexels.com/video/golden-hour-sunset-over-wheat-field-29696293/",
-          "sourceUrl": "https://www.pexels.com/video/golden-hour-sunset-over-wheat-field-29696293/",
+          "title": "A Wheat Field at Sunset",
+          "author": "Zura Narimanishvili",
           "source": "Pexels",
+          "sourceUrl": "https://www.pexels.com/video/a-wheat-field-at-sunset-8696284/",
           "license": "Pexels License",
           "licenseUrl": "https://www.pexels.com/license/",
-          "changes": "Trimmed to a seamless loop, lightly graded, re-encoded"
+          "changes": "Trimmed to a seamless loop, light evened out, graded, re-encoded"
         },
         {
           "kind": "Sound",
           "title": "Wind Over Holehead Hill",
           "author": "Sandy-Ogilvie",
-          "authorUrl": "https://freesound.org/people/Sandy-Ogilvie/",
           "sourceUrl": "https://freesound.org/people/Sandy-Ogilvie/sounds/847257/",
           "source": "Freesound",
           "license": "CC0 1.0",
@@ -245,15 +292,14 @@
     {
       "id": "snow",
       "name": "Snowfall",
-      "tagline": "Wind over the fields",
+      "tagline": "Wind in the pines",
       "sound": "Snow",
-      "accent": "#b3c0da",
-      "textShade": 1.35,
-      "focus": "66% 50%",
-      "focusTall": "22% 50%",
+      "accent": "#c3cbd8",
+      "textShade": 1.2,
+      "focus": "50% 50%",
       "poster": "media/snow/poster.webp",
       "video": {
-        "loopSeconds": 35.001633,
+        "loopSeconds": 22.5,
         "handleSeconds": 1.001,
         "sources": {
           "1080": "media/snow/video-1080.mp4",
@@ -270,13 +316,13 @@
       "credits": [
         {
           "kind": "Video",
-          "title": "A Farm House under a Heavy Snowstorm",
-          "author": "Cyrus Photography",
+          "title": "Heavy Snowing in the Woods",
+          "author": "Egidijus Bielskis",
           "source": "Pexels",
-          "sourceUrl": "https://www.pexels.com/video/a-farm-house-under-a-heavy-snowstorm-14867479/",
+          "sourceUrl": "https://www.pexels.com/video/heavy-snowing-in-the-woods-7141985/",
           "license": "Pexels License",
           "licenseUrl": "https://www.pexels.com/license/",
-          "changes": "Trimmed to a seamless loop, graded for contrast, re-encoded"
+          "changes": "Trimmed to a seamless loop, graded a little darker, re-encoded"
         },
         {
           "kind": "Sound",

@@ -272,39 +272,6 @@ export class SettingsView {
     );
     this.sync.push((s) => (pictureOnly.hidden = s.showClock || s.date || s.weather));
 
-    const posName = `pos-${++uid}`;
-    const tiles = h(
-      'div',
-      { class: 'tiles', role: 'radiogroup', 'aria-label': 'Position' },
-      ...POSITIONS.map((p) => {
-        const input = h('input', {
-          type: 'radio',
-          name: posName,
-          value: p.value,
-          class: 'tile__input',
-        });
-        input.addEventListener(
-          'change',
-          () => input.checked && o.onChange({ clockPosition: p.value }),
-        );
-        this.sync.push((s) => {
-          input.checked = s.clockPosition === p.value;
-          input.disabled = !s.showClock && !s.date && !s.weather;
-        });
-        return h(
-          'label',
-          { class: 'tile' },
-          input,
-          h(
-            'span',
-            { class: `tile__screen tile__screen--${p.value}`, 'aria-hidden': 'true' },
-            h('span', { class: 'tile__text' }),
-          ),
-          h('span', { class: 'tile__label' }, p.label),
-        );
-      }),
-    );
-
     const shortcuts = o.finePointer
       ? h(
           'p',
@@ -350,7 +317,6 @@ export class SettingsView {
         ),
         pictureOnly,
       ),
-      this.group('Position', tiles),
       this.group(
         'Outside',
         this.outsideRow(),
@@ -442,6 +408,39 @@ export class SettingsView {
 
   private buildAppearance(): HTMLElement {
     const o = this.o;
+    const posName = `pos-${++uid}`;
+    const positions = h(
+      'div',
+      { class: 'tiles', role: 'radiogroup', 'aria-label': 'Position' },
+      ...POSITIONS.map((p) => {
+        const input = h('input', {
+          type: 'radio',
+          name: posName,
+          value: p.value,
+          class: 'tile__input',
+        });
+        input.addEventListener(
+          'change',
+          () => input.checked && o.onChange({ clockPosition: p.value }),
+        );
+        this.sync.push((s) => {
+          input.checked = s.clockPosition === p.value;
+          input.disabled = !s.showClock && !s.date && !s.weather;
+        });
+        return h(
+          'label',
+          { class: 'tile' },
+          input,
+          h(
+            'span',
+            { class: `tile__screen tile__screen--${p.value}`, 'aria-hidden': 'true' },
+            h('span', { class: 'tile__text' }),
+          ),
+          h('span', { class: 'tile__label' }, p.label),
+        );
+      }),
+    );
+
     const faceName = `face-${++uid}`;
     const faces = h(
       'div',
@@ -550,6 +549,7 @@ export class SettingsView {
     const resetBtn = h('button', { class: 'text-btn', type: 'button' }, 'Reset appearance');
     resetBtn.addEventListener('click', () =>
       o.onChange({
+        clockPosition: DEFAULTS.clockPosition,
         typeface: DEFAULTS.typeface,
         textColor: DEFAULTS.textColor,
         weight: DEFAULTS.weight,
@@ -561,6 +561,7 @@ export class SettingsView {
     return this.view(
       'appearance',
       'Appearance',
+      this.group('Position', positions),
       this.group('Typeface', faces),
       h(
         'section',

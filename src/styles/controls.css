@@ -504,7 +504,7 @@
   left: 0;
   right: 0;
   margin-inline: auto;
-  width: min(1040px, calc(100vw - 24px));
+  width: min(1180px, calc(100vw - 24px));
   bottom: calc(var(--bar-bottom) + var(--bar-height) + 12px);
   max-height: calc(100dvh - var(--bar-bottom) - var(--bar-height) - 24px);
   padding: 14px;
@@ -547,7 +547,7 @@
 
 .tray__list {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: var(--s1);
   margin: 0;
   padding: 0;
@@ -713,10 +713,16 @@
   color: var(--accent);
 }
 
-/* Phones: every place in one look, two rows of three, no scrolling sideways. */
+/* Phones: every place in one look, four and then three, no scrolling sideways. */
 @media (max-width: 720px) and (orientation: portrait) {
   .tray__list {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+  .tray__list > li {
+    grid-column: span 2;
+  }
+  .tray__list > li:nth-child(5) {
+    grid-column: 2 / span 2;
   }
   .card {
     gap: 6px;
@@ -730,8 +736,8 @@
     text-align: center;
   }
   .card__name {
-    font-size: 0.875rem;
-    white-space: nowrap;
+    font-size: 0.8125rem;
+    text-wrap: balance;
   }
   .card__key {
     display: none;
@@ -748,7 +754,12 @@
     line-height: 32px;
   }
   .blend__chips {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     width: 100%;
+  }
+  .blend .chip-btn {
+    justify-content: center;
   }
   .blend .chip-btn {
     padding-inline: 11px;
@@ -775,13 +786,14 @@
   .card__sub {
     display: none;
   }
-}
-@media (max-width: 380px) {
-  .blend .chip-btn {
-    padding-inline: 8.5px;
+  .card__name {
+    font-size: 0.875rem;
+    white-space: nowrap;
   }
-  .blend__chips {
-    gap: 4px;
+}
+@media (max-height: 380px) and (orientation: landscape) {
+  .card__img {
+    aspect-ratio: 1.75;
   }
 }
 @media (min-width: 901px) and (min-height: 621px) {
@@ -797,8 +809,17 @@
   .blend__level {
     width: 96px;
   }
+  .blend {
+    column-gap: var(--s2);
+  }
+  .blend__group {
+    column-gap: 10px;
+  }
+  .blend__chips {
+    gap: 4px;
+  }
   .blend .chip-btn {
-    padding-inline: 11px;
+    padding-inline: 9px;
   }
   .blend .chip__check {
     display: none;

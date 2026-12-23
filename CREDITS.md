@@ -7,32 +7,38 @@ re-encodings of the originals listed here (see the media license note below). Th
 
 ## Fireside
 
-- **Video:** [Cozy Indoor Wood Fire Flames at Night](https://www.pexels.com/video/cozy-indoor-wood-fire-flames-at-night-30715476/) by [Elgiba Movie](https://www.pexels.com/@elgiba-movie-202383754/), Pexels, [Pexels License](https://www.pexels.com/license/). Trimmed to a seamless loop, lightly graded, re-encoded.
-- **Sound:** [Fireplace for Six Minutes (Stereo)](https://freesound.org/people/petebuchwald/sounds/496130/) by [petebuchwald](https://freesound.org/people/petebuchwald/), Freesound, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Trimmed to a seamless loop, de-clicked, loudness-normalized.
+- **Video:** [Cozy Indoor Wood Fire Flames at Night](https://www.pexels.com/video/cozy-indoor-wood-fire-flames-at-night-30715476/) by Elgiba Movie, Pexels, [Pexels License](https://www.pexels.com/license/). Trimmed to a seamless loop, lightly graded, re-encoded.
+- **Sound:** [Fireplace for Six Minutes (Stereo)](https://freesound.org/people/petebuchwald/sounds/496130/) by petebuchwald, Freesound, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Trimmed to a seamless loop, de-clicked, loudness-normalized.
 
 ## Rain on glass
 
-- **Video:** [Rain Water Sliding Down The Glass Window Surface](https://www.pexels.com/video/rain-water-sliding-down-the-glass-window-surface-5197762/) by [Aleks BM](https://www.pexels.com/@aleks-bm-3474052/), Pexels, [Pexels License](https://www.pexels.com/license/). Trimmed to a seamless loop, graded darker, re-encoded.
-- **Sound:** [Rain as heard from inside a greenhouse](https://freesound.org/people/richwise/sounds/724263/) by [richwise](https://freesound.org/people/richwise/), Freesound, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Trimmed to a seamless loop, de-clicked, loudness-normalized.
+- **Video:** [Rain Water Sliding Down The Glass Window Surface](https://www.pexels.com/video/rain-water-sliding-down-the-glass-window-surface-5197762/) by Aleks BM, Pexels, [Pexels License](https://www.pexels.com/license/). Trimmed to a seamless loop, graded darker, re-encoded.
+- **Sound:** [Rain as heard from inside a greenhouse](https://freesound.org/people/richwise/sounds/724263/) by richwise, Freesound, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Trimmed to a seamless loop, de-clicked, loudness-normalized.
 
 ## Ocean at dusk
 
-- **Video:** [Waves of ocean in the dusk](https://www.pexels.com/video/waves-of-ocean-in-the-dusk-20013648/) by [Ferdous Hasan](https://www.pexels.com/video/waves-of-ocean-in-the-dusk-20013648/), Pexels, [Pexels License](https://www.pexels.com/license/). Levelled, cropped, trimmed to a seamless loop, graded a little darker, re-encoded.
-- **Sound:** [Calm ocean waves](https://freesound.org/people/SamsterBirdies/sounds/578524/) by [SamsterBirdies](https://freesound.org/people/SamsterBirdies/), Freesound, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Trimmed to a seamless loop, low rumble filtered, loudness-normalized.
+- **Video:** [Waves of ocean in the dusk](https://www.pexels.com/video/waves-of-ocean-in-the-dusk-20013648/) by Ferdous Hasan, Pexels, [Pexels License](https://www.pexels.com/license/). Levelled, cropped, trimmed to a seamless loop, graded a little darker, re-encoded.
+- **Sound:** [Calm ocean waves](https://freesound.org/people/SamsterBirdies/sounds/578524/) by SamsterBirdies, Freesound, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Trimmed to a seamless loop, low rumble filtered, loudness-normalized.
 
 ## Forest stream
 
-- **Video:** [Landscape with stream in forest](https://www.pexels.com/video/landscape-with-stream-in-forest-9661896/) by [I Am Sorin](https://www.pexels.com/@iamsorin/), Pexels, [Pexels License](https://www.pexels.com/license/). Cropped to follow a slow camera drift, trimmed to a seamless loop, colour softened, re-encoded.
-- **Sound:** [Birds singing at stream](https://freesound.org/people/enhuber/sounds/517913/) by [enhuber](https://freesound.org/people/enhuber/), Freesound, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Trimmed to a seamless loop, loudness-normalized.
+- **Video:** [Landscape with stream in forest](https://www.pexels.com/video/landscape-with-stream-in-forest-9661896/) by I Am Sorin, Pexels, [Pexels License](https://www.pexels.com/license/). Cropped to follow a slow camera drift, trimmed to a seamless loop, colour softened, re-encoded.
+- **Sound:** [Birds singing at stream](https://freesound.org/people/enhuber/sounds/517913/) by enhuber, Freesound, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Trimmed to a seamless loop, loudness-normalized.
+
+## Mountain lake
+
+- **Video:** [Langbathsee_Bergsee](https://www.pexels.com/video/langbathsee_bergsee-18270650/) by Nicky Pe, Pexels, [Pexels License](https://www.pexels.com/license/). One moving boat painted out, trimmed to a seamless loop, softened colours, re-encoded.
+- **Sound:** [Gentle lapping waves - Sand Point Beach 6-20-24](https://freesound.org/people/Ambient-X/sounds/743342/) by Ambient-X, Freesound, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Trimmed to a seamless loop, filtered, mixed with the birdsong, levelled, re-encoded.
+- **Sound:** [Ambiance montagne printemps oiseaux](https://freesound.org/people/indieground/sounds/223818/) by indieground, Freesound, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Birdsong only, mixed quietly under the water, re-encoded.
 
 ## Evening field
 
-- **Video:** [Golden Hour Sunset Over Wheat Field](https://www.pexels.com/video/golden-hour-sunset-over-wheat-field-29696293/) by [Joshua Woroniecki](https://www.pexels.com/video/golden-hour-sunset-over-wheat-field-29696293/), Pexels, [Pexels License](https://www.pexels.com/license/). Trimmed to a seamless loop, lightly graded, re-encoded.
-- **Sound:** [Wind Over Holehead Hill](https://freesound.org/people/Sandy-Ogilvie/sounds/847257/) by [Sandy-Ogilvie](https://freesound.org/people/Sandy-Ogilvie/), Freesound, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Trimmed to a seamless loop, loudness-normalized.
+- **Video:** [A Wheat Field at Sunset](https://www.pexels.com/video/a-wheat-field-at-sunset-8696284/) by Zura Narimanishvili, Pexels, [Pexels License](https://www.pexels.com/license/). Trimmed to a seamless loop, light evened out, graded, re-encoded.
+- **Sound:** [Wind Over Holehead Hill](https://freesound.org/people/Sandy-Ogilvie/sounds/847257/) by Sandy-Ogilvie, Freesound, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Trimmed to a seamless loop, loudness-normalized.
 
 ## Snowfall
 
-- **Video:** [A Farm House under a Heavy Snowstorm](https://www.pexels.com/video/a-farm-house-under-a-heavy-snowstorm-14867479/) by Cyrus Photography, Pexels, [Pexels License](https://www.pexels.com/license/). Trimmed to a seamless loop, graded for contrast, re-encoded.
+- **Video:** [Heavy Snowing in the Woods](https://www.pexels.com/video/heavy-snowing-in-the-woods-7141985/) by Egidijus Bielskis, Pexels, [Pexels License](https://www.pexels.com/license/). Trimmed to a seamless loop, graded a little darker, re-encoded.
 - **Sound:** [Nanos, Slovenia: Wind in pine forest](https://archive.org/details/aporee_59166_67894) by Bojan Marušič, radio aporee ::: maps, [Public domain](https://creativecommons.org/publicdomain/mark/1.0/). Trimmed to a seamless loop, softened, loudness-normalized.
 - **Sound:** [Schönbuch, Tübingen: The first snow of winter](https://archive.org/details/aporee_66005_76312) by thirdsilence, radio aporee ::: maps, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Trimmed to a seamless loop, high-pass filtered, mixed quietly under the wind.
 

@@ -148,11 +148,13 @@
 .sheet__body {
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 0 22px 22px;
+  padding: 0 22px 32px;
   user-select: text;
   -webkit-user-select: text;
   scrollbar-width: thin;
   scrollbar-color: rgb(242 237 230 / 0.2) transparent;
+  /* More below: the last lines fade while there is something left to scroll to. */
+  mask-image: linear-gradient(to top, transparent, #000 28px);
 }
 
 .group {
@@ -294,12 +296,6 @@
 .chip__check .icon {
   width: 18px;
   height: 18px;
-}
-/* On/off chips (checkboxes): off reads as struck through. Choice chips (radios) don't. */
-.chip input[type='checkbox']:not(:checked) + span {
-  text-decoration: line-through;
-  text-decoration-color: rgb(255 255 255 / 0.25);
-  text-decoration-thickness: 1px;
 }
 .chip input[type='radio']:not(:checked) + span {
   color: var(--ink-2);

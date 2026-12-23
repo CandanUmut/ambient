@@ -231,7 +231,11 @@ export function startApp(): { busy: () => boolean } {
     // reliably announce the new text.
     toastEl.textContent = msg;
     toastEl.classList.add('is-shown');
-    toastTimer = window.setTimeout(() => toastEl.classList.remove('is-shown'), ms);
+    toastTimer = window.setTimeout(hushToast, ms);
+  };
+  const hushToast = () => {
+    window.clearTimeout(toastTimer);
+    toastEl.classList.remove('is-shown');
   };
 
   // ---- weather ------------------------------------------------------------------------
@@ -387,8 +391,9 @@ export function startApp(): { busy: () => boolean } {
     // The browser's question can stay open for a while; only carry on if this is still wanted.
     if (!settings.follow) return;
     if (found) return void revealOutside();
-    toast('Following the hour. For the weather too, choose a city.');
-    if (anyPanelOpen()) openWeatherSetup();
+    // The switch did its job: it follows the light of the hour. The rest is an offer, not a form.
+    toast('Following the hour. To follow the weather too, choose a city in Settings.');
+    void revealOutside();
   }
   outsideBox.addEventListener('change', () => void setFollow(outsideBox.checked));
 
@@ -516,6 +521,7 @@ export function startApp(): { busy: () => boolean } {
   const trayPanel = new Panel(byId('tray'), btnScenes, (open) => {
     app.classList.toggle('tray-open', open);
     if (open) {
+      hushToast(); // a passing hint never lies across the panel it talks about
       sheet.close(false);
       renderOutside();
       void markAway();
@@ -526,8 +532,10 @@ export function startApp(): { busy: () => boolean } {
   const sheet = new Panel(byId('settings'), btnSettings, (open) => {
     window.clearTimeout(resetTimer);
     app.classList.toggle('sheet-open', open);
-    if (open) trayPanel.close(false);
-    else resetTimer = window.setTimeout(() => settingsView.reset(), 400);
+    if (open) {
+      hushToast();
+      trayPanel.close(false);
+    } else resetTimer = window.setTimeout(() => settingsView.reset(), 400);
     if (!open) delete app.dataset.previewing;
   });
   dragToClose(

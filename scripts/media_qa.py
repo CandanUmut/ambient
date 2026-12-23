@@ -71,6 +71,12 @@ def damaged_frames(path: Path, w: int = 960, h: int = 540) -> tuple[list[int], l
     # The absolute floors leave out near-static scenes, where a keyframe's fresh grain stands out.
     broken = (ratio[:, 0] > 1.52) & (ratio[:, 1] > 1.52) & (r[:, 0] > 3) & (r[:, 1] > 0.8)
     repeated = (r[:, 2] < 0.1 * local[:, 2]) & (local[:, 2] > 0.5)
+    # A slow clip padded out to 30 fps: so many frames are repeats that the typical step is one too.
+    # Measured against the larger steps nearby. A near-still scene has a few such frames; not a tenth.
+    steps = np.array([np.percentile(r[max(0, i - 20):i + 21, 2], 85) for i in range(len(r))])
+    padded = (r[:, 2] < 0.2 * steps) & (steps > 0.5)
+    if padded.mean() > 0.1:
+        repeated |= padded
     return [int(i) + 1 for i in np.where(broken)[0]], [int(i) + 2 for i in np.where(repeated)[0]]
 
 
@@ -136,7 +142,7 @@ def video_qa(scene: dict, out: dict) -> list[str]:
     if broken:
         fails.append(f"frames that look damaged: {broken[:12]}")
     if repeated:
-        fails.append(f"repeated frames: {repeated[:12]}")
+        fails.append(f"{len(repeated)} repeated frames: {repeated[:12]}")
 
     # Human review material: frames around the seam, and the seam rendered 3× as a clip.
     QA.mkdir(parents=True, exist_ok=True)

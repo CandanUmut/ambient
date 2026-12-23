@@ -267,11 +267,12 @@
 .app[data-show-clock='false'] {
   --line-size: clamp(1.25rem, calc(var(--clock-size) * 0.2), 2.25rem);
   --lsb: 0;
+  /* In the middle of the picture there is less shade to lean on. */
+  --w-line: 520;
 }
 
 /* ---- Appearance open on a tablet: lift the clock into the visible half -------------------- */
 .app[data-previewing]:not([data-input='fine']) .clock-frame {
-  place-items: center;
   padding-bottom: calc(52vh + 24px);
 }
 

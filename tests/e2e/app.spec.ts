@@ -69,7 +69,7 @@ test.describe('Hearth', () => {
     await page.locator('#btn-scenes').click();
     await expect(page.locator('#tray')).toBeVisible();
     const cards = page.locator('.card');
-    await expect(cards).toHaveCount(6);
+    await expect(cards).toHaveCount(7);
     await cards.nth(1).click();
     expect(await currentScene(page)).toContain('/rain/');
     // During the crossfade both layers exist; afterwards only the new one remains.
@@ -283,7 +283,15 @@ test.describe('Hearth', () => {
     await page.locator('#btn-scenes').click();
     await page.getByRole('switch', { name: /Outside now/ }).check();
     await expect.poll(() => currentScene(page)).toContain('/forest/');
-    await expect(page.locator('#weather-title')).toBeVisible();
+    // An offer, not a form: the switch did its job, and the picker makes way for the place.
+    await expect(page.locator('#toast')).toContainText('choose a city in Settings');
+    await expect(page.locator('#tray')).toBeHidden();
+    await expect(page.locator('#settings')).toBeHidden();
+    // And that is where the city is asked for.
+    await page.locator('#btn-settings').click();
+    await expect(page.locator('#toast')).not.toHaveClass(/is-shown/);
+    await page.locator('[data-goto="weather"]').click();
+    await expect(page.locator('#settings input[type="search"]')).toBeVisible();
   });
 
   test('a link opens its moment: scene and added sound', async ({ page }) => {
@@ -395,9 +403,9 @@ test.describe('Hearth', () => {
     await page.locator('#btn-settings').click();
     const sheet = page.locator('#settings');
     await expect(sheet).toBeVisible();
-    await sheet.getByRole('radio', { name: 'Top left' }).check();
     await sheet.getByRole('slider', { name: 'Dim' }).fill('30');
     await sheet.getByRole('button', { name: /Appearance/ }).click();
+    await sheet.getByRole('radio', { name: 'Top left' }).check();
     await sheet.getByRole('radio', { name: 'Serif' }).check();
     await sheet.getByRole('radio', { name: 'Ember' }).check();
     await sheet.getByRole('radio', { name: 'Light', exact: true }).check();

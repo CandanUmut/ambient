@@ -146,3 +146,26 @@ test('Weather without a place leads to choosing one', async ({ page }) => {
   await page.locator('#settings .view:not([hidden]) .btn--back').click();
   await expect(chip).not.toBeChecked(); // nothing to show yet, so it does not say otherwise
 });
+
+test('the clock can be placed with the clock in sight, also on a phone', async ({ browser }) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  const page = await context.newPage();
+  await seed(page, { visited: true, weather: false, autoFullscreen: false });
+  await page.goto('./');
+  await page.locator('#btn-settings').tap();
+  await page.locator('[data-goto="appearance"]').tap();
+  const box = async () => (await page.locator('.clock').boundingBox())!;
+  await expect(page.locator('.clock-frame')).toHaveCSS('opacity', '1');
+  await page.waitForTimeout(700);
+  const low = await box();
+  await page.locator('#settings').getByRole('radio', { name: 'Top left' }).check({ force: true });
+  await expect.poll(async () => (await box()).y).toBeLessThan(low.y - 80);
+  // Above the sheet, not behind it.
+  const sheetTop = (await page.locator('#settings').boundingBox())!.y;
+  expect(low.y + low.height).toBeLessThanOrEqual(sheetTop);
+  await context.close();
+});

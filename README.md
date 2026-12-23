@@ -8,10 +8,11 @@ once, and leave it running.
 
 ![Hearth – fireplace scene on a laptop](docs/screenshots/fireplace-laptop-1440.jpg)
 
-- **Scenes:** Fireside · Rain on glass · Ocean at dusk · Forest stream · Evening field · Snowfall.
+- **Scenes:** Fireside · Rain on glass · Ocean at dusk · Forest stream · Mountain lake ·
+  Evening field · Snowfall.
   Seamless video loops with their real sound, looping gaplessly. No music.
 - **Outside now:** let the real sky choose the place. Rain outside is rain on the glass, snow is
-  snowfall, sunset is the evening field, and at night the fire is lit. It uses the current weather and the
+  snowfall, a clear day is the mountain lake, sunset is the evening field, and at night the fire is lit. It uses the current weather and the
   sun's own times where you are (or just the hour, if you'd rather not say where that is). It is in
   the scene picker and in Settings.
 - **Make the moment yours, in one place:** open the picker, choose a scene, add a second sound
