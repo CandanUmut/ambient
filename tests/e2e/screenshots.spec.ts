@@ -64,7 +64,7 @@ for (const size of sizes) {
 
 test.describe('bright scenes, other positions', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
-  for (const id of ['forest', 'lake', 'sky', 'snow']) {
+  for (const id of ['forest', 'lake', 'sky', 'snow', 'moon']) {
     for (const pos of ['top-left', 'center'] as const) {
       test(`${id} ${pos}`, async ({ page }) => {
         await page.clock.install({ time: new Date(2026, 11, 20, 21, 41, 0) });

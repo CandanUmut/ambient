@@ -32,5 +32,6 @@ export function matchOutside(now: Date, reading: Reading | null): Match {
       ? { scene: 'lake', why: 'It’s a clear day outside' }
       : { scene: 'forest', why: 'It’s daytime outside' };
   if (t > set && t <= set + DUSK) return { scene: 'ocean', why: 'It’s dusk outside' };
+  if (kind === 'clear') return { scene: 'moon', why: 'It’s a clear night outside' };
   return { scene: 'fireplace', why: 'It’s dark outside' };
 }

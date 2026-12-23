@@ -35,7 +35,7 @@ const FIRST_IDLE_MS = 8000;
 const HOLD_MS = 600;
 const NIGHT_DIM = 0.4;
 /** A first visit at night starts in full light, and dims once there has been time to look. */
-const FIRST_NIGHT_MS = 60_000;
+const FIRST_NIGHT_MS = 20_000;
 /** The one-time question about the weather: a while after the place has opened, never on load. */
 const ASK_WEATHER_AFTER_MS = 20_000;
 const ASK_WEATHER_FOR_MS = 30_000;
@@ -336,8 +336,8 @@ export function startApp(): { busy: () => boolean } {
         titleEl.classList.remove('is-shown');
         delete app.dataset.titling;
         titleTimer = window.setTimeout(() => (titleEl.hidden = true), 1300);
-      }, 3400);
-    }, 400);
+      }, 3300);
+    }, 700); // once the edge of the opening arch has passed
   };
 
   // ---- "Outside now": the scene follows the real sky -------------------------------------
@@ -460,7 +460,6 @@ export function startApp(): { busy: () => boolean } {
     sleep.set(minutes);
     renderBlend();
     announce(minutes ? `Sleep timer: ${minutes} minutes` : 'Sleep timer off');
-    if (minutes) toast(`Fading out in ${minutes} minutes.`, 3600);
   };
   window.addEventListener('pointerdown', wakeUp, { capture: true });
   window.addEventListener('keydown', wakeUp, { capture: true });

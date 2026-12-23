@@ -385,8 +385,8 @@
 .toast {
   position: absolute;
   left: 50%;
-  bottom: calc(var(--bar-bottom) + var(--bar-height) + 20px);
-  translate: -50% 8px;
+  top: max(24px, calc(env(safe-area-inset-top, 0px) + 12px));
+  translate: -50% -8px;
   width: max-content;
   max-width: min(92vw, 30rem);
   padding: 0.7rem 1.1rem;
@@ -409,18 +409,17 @@
     visibility 0s linear 300ms;
 }
 
+/* An upright screen has no room for both when the clock is up there. */
 @media (max-aspect-ratio: 5/4) {
-  .app:not([data-clock-position='top-left']) .toast {
-    top: max(24px, calc(env(safe-area-inset-top, 0px) + 12px));
-    bottom: auto;
+  .app[data-clock-position='top-left']:not(.tray-open) .toast {
+    top: auto;
+    bottom: calc(var(--bar-bottom) + var(--bar-height) + 20px);
   }
 }
 
-/* The picker reaches where messages usually sit. */
+/* Above the picker. */
 .app.tray-open .toast {
   z-index: 4;
-  top: max(24px, calc(env(safe-area-inset-top, 0px) + 12px));
-  bottom: auto;
 }
 
 .toast.is-shown {
@@ -504,7 +503,7 @@
   left: 0;
   right: 0;
   margin-inline: auto;
-  width: min(1180px, calc(100vw - 24px));
+  width: min(1280px, calc(100vw - 24px));
   bottom: calc(var(--bar-bottom) + var(--bar-height) + 12px);
   max-height: calc(100dvh - var(--bar-bottom) - var(--bar-height) - 24px);
   padding: 14px;
@@ -547,7 +546,7 @@
 
 .tray__list {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(8, minmax(0, 1fr));
   gap: var(--s1);
   margin: 0;
   padding: 0;
@@ -713,16 +712,10 @@
   color: var(--accent);
 }
 
-/* Phones: every place in one look, four and then three, no scrolling sideways. */
+/* Phones: every place in one look, four and four, no scrolling sideways. */
 @media (max-width: 720px) and (orientation: portrait) {
   .tray__list {
-    grid-template-columns: repeat(8, minmax(0, 1fr));
-  }
-  .tray__list > li {
-    grid-column: span 2;
-  }
-  .tray__list > li:nth-child(5) {
-    grid-column: 2 / span 2;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
   .card {
     gap: 6px;

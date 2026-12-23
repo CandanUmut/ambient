@@ -45,6 +45,12 @@ describe('Outside now', () => {
     expect(matchOutside(at(12), reading(45)).scene).toBe('forest');
   });
 
+  it('shows the moon on a clear night, and lights the fire on any other', () => {
+    expect(matchOutside(at(22), reading(0)).scene).toBe('moon');
+    expect(matchOutside(at(22), reading(3)).scene).toBe('fireplace');
+    expect(matchOutside(at(22), null).scene).toBe('fireplace');
+  });
+
   it('uses the hour alone when there is no reading, or one without the sun times', () => {
     expect(matchOutside(at(13), null).scene).toBe('forest');
     expect(matchOutside(at(19), null).scene).toBe('sky');

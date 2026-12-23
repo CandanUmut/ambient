@@ -17,6 +17,7 @@ export interface BlendOptions {
  */
 export class BlendBar {
   private readonly chips = new Map<string, HTMLButtonElement>();
+  private readonly sounds: Map<string, string>;
   private readonly level: HTMLInputElement;
   private readonly levelBox: HTMLElement;
   private readonly sleep: HTMLInputElement[] = [];
@@ -24,7 +25,10 @@ export class BlendBar {
   private sleepMinutes = 0;
 
   constructor(root: HTMLElement, o: BlendOptions) {
-    const chips = o.scenes.map((s) => {
+    // Two places can sound alike (both seas are "Waves"): one of them stands for that sound.
+    this.sounds = new Map(o.scenes.map((s) => [s.id, s.sound]));
+    const kinds = o.scenes.filter((s, i, all) => all.findIndex((x) => x.sound === s.sound) === i);
+    const chips = kinds.map((s) => {
       const b = h(
         'button',
         { class: 'chip-btn', type: 'button', 'aria-pressed': 'false' },
@@ -100,7 +104,7 @@ export class BlendBar {
     // scene on screen stays saved and comes back with the next scene.
     this.blend = s.blend !== sceneId && this.chips.has(s.blend) ? s.blend : '';
     for (const [id, b] of this.chips) {
-      b.hidden = id === sceneId;
+      b.hidden = this.sounds.get(id) === this.sounds.get(sceneId);
       b.setAttribute('aria-pressed', String(id === this.blend));
     }
     this.levelBox.hidden = !this.blend;

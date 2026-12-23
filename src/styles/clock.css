@@ -224,9 +224,10 @@
 }
 
 .clock__ss {
-  font-weight: 300;
+  font-size: 1.15em;
+  font-weight: 420;
   font-variant-numeric: tabular-nums;
-  opacity: 0.62;
+  opacity: 0.8;
   margin-top: auto;
 }
 

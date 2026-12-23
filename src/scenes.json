@@ -191,7 +191,7 @@
       "tagline": "A clear, still morning",
       "sound": "Lake",
       "accent": "#a9cbb4",
-      "textShade": 1.0,
+      "textShade": 0.75,
       "focus": "50% 50%",
       "poster": "media/lake/poster.webp",
       "video": {
@@ -292,15 +292,15 @@
     {
       "id": "snow",
       "name": "Snowfall",
-      "tagline": "Wind in the pines",
+      "tagline": "A street lamp at night",
       "sound": "Snow",
-      "accent": "#c3cbd8",
-      "textShade": 1.2,
-      "focus": "50% 50%",
+      "accent": "#f0b27a",
+      "textShade": 0.8,
+      "focus": "67% 50%",
       "poster": "media/snow/poster.webp",
       "video": {
-        "loopSeconds": 22.5,
-        "handleSeconds": 1.001,
+        "loopSeconds": 46,
+        "handleSeconds": 1,
         "sources": {
           "1080": "media/snow/video-1080.mp4",
           "720": "media/snow/video-720.mp4"
@@ -316,13 +316,13 @@
       "credits": [
         {
           "kind": "Video",
-          "title": "Heavy Snowing in the Woods",
-          "author": "Egidijus Bielskis",
+          "title": "Street Light and Snow in Winter",
+          "author": "Durim Zeqiri",
           "source": "Pexels",
-          "sourceUrl": "https://www.pexels.com/video/heavy-snowing-in-the-woods-7141985/",
+          "sourceUrl": "https://www.pexels.com/video/street-light-and-snow-in-winter-11855892/",
           "license": "Pexels License",
           "licenseUrl": "https://www.pexels.com/license/",
-          "changes": "Trimmed to a seamless loop, graded a little darker, re-encoded"
+          "changes": "Trimmed to a seamless loop, slow camera drift and light change evened out, one distant lamp covered, mirrored, re-encoded"
         },
         {
           "kind": "Sound",
@@ -343,6 +343,53 @@
           "license": "CC BY 3.0",
           "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
           "changes": "Trimmed to a seamless loop, high-pass filtered, mixed quietly under the wind"
+        }
+      ]
+    },
+    {
+      "id": "moon",
+      "name": "Moonlit sea",
+      "tagline": "Under a full moon",
+      "sound": "Waves",
+      "accent": "#f3b06a",
+      "textShade": 1.4,
+      "focus": "50% 50%",
+      "poster": "media/moon/poster.webp",
+      "video": {
+        "loopSeconds": 23.8,
+        "handleSeconds": 1,
+        "sources": {
+          "1080": "media/moon/video-1080.mp4",
+          "720": "media/moon/video-720.mp4"
+        }
+      },
+      "audio": {
+        "loopSeconds": 100,
+        "handleSeconds": 0.5,
+        "m4a": "media/moon/audio.m4a",
+        "webm": "media/moon/audio.webm",
+        "gainDb": 0
+      },
+      "credits": [
+        {
+          "kind": "Video",
+          "title": "Full moon over the Black Sea",
+          "author": "TatianaTz",
+          "source": "Pixabay",
+          "sourceUrl": "https://pixabay.com/videos/sea-full-moon-waves-wind-nocturne-227600/",
+          "license": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "changes": "A wide strip of the upright original, steadied, exposure evened out, waves darkened, joined to its mirror image as a seamless loop, re-encoded"
+        },
+        {
+          "kind": "Sound",
+          "title": "Waves crashing on shore",
+          "author": "jamgypsy",
+          "source": "Freesound",
+          "sourceUrl": "https://freesound.org/people/jamgypsy/sounds/795445/",
+          "license": "CC0 1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "changes": "Trimmed to a seamless loop, softened, loudness-normalized"
         }
       ]
     }

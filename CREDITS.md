@@ -38,9 +38,14 @@ re-encodings of the originals listed here (see the media license note below). Th
 
 ## Snowfall
 
-- **Video:** [Heavy Snowing in the Woods](https://www.pexels.com/video/heavy-snowing-in-the-woods-7141985/) by Egidijus Bielskis, Pexels, [Pexels License](https://www.pexels.com/license/). Trimmed to a seamless loop, graded a little darker, re-encoded.
+- **Video:** [Street Light and Snow in Winter](https://www.pexels.com/video/street-light-and-snow-in-winter-11855892/) by Durim Zeqiri, Pexels, [Pexels License](https://www.pexels.com/license/). Trimmed to a seamless loop, slow camera drift and light change evened out, one distant lamp covered, mirrored, re-encoded.
 - **Sound:** [Nanos, Slovenia: Wind in pine forest](https://archive.org/details/aporee_59166_67894) by Bojan Marušič, radio aporee ::: maps, [Public domain](https://creativecommons.org/publicdomain/mark/1.0/). Trimmed to a seamless loop, softened, loudness-normalized.
 - **Sound:** [Schönbuch, Tübingen: The first snow of winter](https://archive.org/details/aporee_66005_76312) by thirdsilence, radio aporee ::: maps, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Trimmed to a seamless loop, high-pass filtered, mixed quietly under the wind.
+
+## Moonlit sea
+
+- **Video:** [Full moon over the Black Sea](https://pixabay.com/videos/sea-full-moon-waves-wind-nocturne-227600/) by TatianaTz, Pixabay, [Pixabay Content License](https://pixabay.com/service/license-summary/). A wide strip of the upright original, steadied, exposure evened out, waves darkened, joined to its mirror image as a seamless loop, re-encoded.
+- **Sound:** [Waves crashing on shore](https://freesound.org/people/jamgypsy/sounds/795445/) by jamgypsy, Freesound, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Trimmed to a seamless loop, softened, loudness-normalized.
 
 ## Media license note
 

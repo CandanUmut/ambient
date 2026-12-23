@@ -88,9 +88,9 @@ test('a first visit at night starts in full light, then dims', async ({ page }) 
     page.evaluate(() => Number(document.getElementById('app')!.style.getPropertyValue('--dim')));
   expect(await dim()).toBe(0);
   await page.locator('#begin-quiet').click();
-  await page.clock.runFor(30_000);
+  await page.clock.runFor(15_000);
   expect(await dim()).toBe(0);
-  await page.clock.runFor(31_000);
+  await page.clock.runFor(10_000);
   expect(await dim()).toBeCloseTo(0.4);
 });
 

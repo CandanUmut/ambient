@@ -59,8 +59,9 @@
 
 /* The place you are leaving steps back while the next one opens in front of it. */
 .layer.is-leaving {
-  opacity: 0.45;
-  transition: opacity 1100ms var(--ease-inout);
+  opacity: 0.32;
+  /* Dims ahead of the arch, so a bright place opens out of the dark, not on top of another one. */
+  transition: opacity 600ms var(--ease);
 }
 
 .loop {

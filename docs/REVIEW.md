@@ -269,4 +269,21 @@ Footage again last, at 7.9 and 7.6; everything else 7.4 to 9.0.
 
 **Not taken:** dimming a first visit at night at once. It starts in full light on purpose, so the place can be seen first.
 
-**Still open:** a real night scene. The free clips we could reach were time-lapses, handheld, or under 15 s. Snowfall and Mountain lake loop after about 22 s; in both only snow, water and leaves move.
+## The next two critics (8.6 and 8.2/10): snow you can see, and night
+
+An average of 8.4, no real step up from 8.3. Footage last again, 7.9 and 7.4; everything else 7.8 to 9.1.
+
+| Finding                                                             | Resolution                                                                                                                                                                                                                                                 |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Snowfall "barely snows": soft, grey, busy, and pale under the clock | New shot: large flakes past a street lamp at night, 46 s loop. Mirrored so the clock has the dark to itself. Its slow drift (4 px) and change of light are evened out                                                                                      |
+| No real night                                                       | Snowfall is one now, and **Moonlit sea** is new: a full moon over breaking waves. Outside now shows it on clear nights. The original is an upright 15 s phone video; `scripts/moon_source.py` steadies it and joins it to its mirror image for a 24 s loop |
+| The stuck spark over the fire                                       | Still there: our earlier "fix" never ran, because a second `VIDEO_GRADE` line in the recipe replaced it. Fixed and checked in the finished file                                                                                                            |
+| A first night visit stays bright too long                           | Dims after 20 s instead of a minute                                                                                                                                                                                                                        |
+| Opening one bright place over another looks pasted on               | The old picture dims ahead of the arch, and the title waits for the edge to pass                                                                                                                                                                           |
+| Messages land on titles, the fire and the picker                    | They sit at the top everywhere. Setting the timer no longer sends one: the picker shows it                                                                                                                                                                 |
+| Seconds hard to see                                                 | Larger, heavier, brighter                                                                                                                                                                                                                                  |
+| Lake murky under the text                                           | A lighter shade                                                                                                                                                                                                                                            |
+
+**Not taken:** removing the weather question (asked for), moving Outside now out of Settings (asked for), a calmer Forest stream (the other critic called it one of the three best), and two added sounds at once.
+
+**Still open:** 1440p or 4K files for large and high-density screens. Mountain lake and Moonlit sea repeat after 22 to 24 s.
