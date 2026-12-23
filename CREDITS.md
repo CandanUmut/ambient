@@ -17,7 +17,7 @@ re-encodings of the originals listed here (see the media license note below). Th
 
 ## Ocean at dusk
 
-- **Video:** [Waves Hitting the Shore at Night](https://www.pexels.com/video/waves-hitting-the-shore-at-night-5560759/) by [Engin Akyurt](https://www.pexels.com/@enginakyurt/), Pexels, [Pexels License](https://www.pexels.com/license/). Cropped, trimmed to a seamless loop, lightly graded, re-encoded.
+- **Video:** [Waves of ocean in the dusk](https://www.pexels.com/video/waves-of-ocean-in-the-dusk-20013648/) by [Ferdous Hasan](https://www.pexels.com/video/waves-of-ocean-in-the-dusk-20013648/), Pexels, [Pexels License](https://www.pexels.com/license/). Levelled, cropped, trimmed to a seamless loop, graded a little darker, re-encoded.
 - **Sound:** [Calm ocean waves](https://freesound.org/people/SamsterBirdies/sounds/578524/) by [SamsterBirdies](https://freesound.org/people/SamsterBirdies/), Freesound, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Trimmed to a seamless loop, low rumble filtered, loudness-normalized.
 
 ## Forest stream
@@ -25,9 +25,9 @@ re-encodings of the originals listed here (see the media license note below). Th
 - **Video:** [Landscape with stream in forest](https://www.pexels.com/video/landscape-with-stream-in-forest-9661896/) by [I Am Sorin](https://www.pexels.com/@iamsorin/), Pexels, [Pexels License](https://www.pexels.com/license/). Cropped to follow a slow camera drift, trimmed to a seamless loop, colour softened, re-encoded.
 - **Sound:** [Birds singing at stream](https://freesound.org/people/enhuber/sounds/517913/) by [enhuber](https://freesound.org/people/enhuber/), Freesound, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Trimmed to a seamless loop, loudness-normalized.
 
-## Open sky
+## Evening field
 
-- **Video:** [Cloudy Sky at Sunset](https://www.pexels.com/video/cloudy-sky-at-sunset-10221670/) by [Tom Fisk](https://www.pexels.com/@tomfisk/), Pexels, [Pexels License](https://www.pexels.com/license/). Trimmed to a seamless loop, lightly graded, re-encoded.
+- **Video:** [Golden Hour Sunset Over Wheat Field](https://www.pexels.com/video/golden-hour-sunset-over-wheat-field-29696293/) by [Joshua Woroniecki](https://www.pexels.com/video/golden-hour-sunset-over-wheat-field-29696293/), Pexels, [Pexels License](https://www.pexels.com/license/). Trimmed to a seamless loop, lightly graded, re-encoded.
 - **Sound:** [Wind Over Holehead Hill](https://freesound.org/people/Sandy-Ogilvie/sounds/847257/) by [Sandy-Ogilvie](https://freesound.org/people/Sandy-Ogilvie/), Freesound, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Trimmed to a seamless loop, loudness-normalized.
 
 ## Snowfall

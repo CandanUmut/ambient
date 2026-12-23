@@ -22,8 +22,9 @@ export function validateScene(s: unknown, index: number): Scene {
   str('sound');
   if (!HEX.test(str('accent'))) fail('"accent" must be a #rrggbb color');
   num('textShade', o.textShade, 0);
-  if (o.focus !== undefined && !/^\d{1,3}% \d{1,3}%$/.test(String(o.focus)))
-    fail('"focus" must look like "75% 50%"');
+  for (const k of ['focus', 'focusTall'])
+    if (o[k] !== undefined && !/^\d{1,3}% \d{1,3}%$/.test(String(o[k])))
+      fail(`"${k}" must look like "75% 50%"`);
   str('poster');
 
   const video = o.video as Record<string, unknown> | undefined;

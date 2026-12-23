@@ -13,6 +13,7 @@ export class IdleHider {
     private readonly delayMs: number,
     private readonly isHeld: () => boolean,
     private readonly onHide: () => void = () => undefined,
+    private readonly onShow: () => void = () => undefined,
   ) {
     const poke = () => this.poke();
     const opts = { passive: true, capture: true } as const;
@@ -43,7 +44,11 @@ export class IdleHider {
     if (this.hidden) this.woke = true;
     else if (now - this.lastPoke > 300) this.woke = false;
     this.lastPoke = now;
-    if (this.app.dataset.controls !== 'visible') this.app.dataset.controls = 'visible';
+    if (this.app.dataset.controls !== 'visible') {
+      const back = this.hidden;
+      this.app.dataset.controls = 'visible';
+      if (back) this.onShow();
+    }
     window.clearTimeout(this.timer);
     this.timer = window.setTimeout(() => this.hide(), delayMs);
   }

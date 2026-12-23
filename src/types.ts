@@ -50,6 +50,8 @@ export interface Scene {
   textShade: number;
   /** Where the subject is, for narrow (portrait) crops, e.g. "75% 50%". Default: centre. */
   focus?: string;
+  /** The same for tall screens, which show only a third of the width. */
+  focusTall?: string;
   /** One word for the scene's sound, for the sound blend (e.g. "Rain"). */
   sound: string;
   poster: string;

@@ -35,7 +35,7 @@ process_scene() {
 
   # Defaults; recipes override.
   local VIDEO_SRC="" VIDEO_START=0 VIDEO_LOOP=40 VIDEO_XFADE=3 VIDEO_HANDLE=1 VIDEO_FPS=""
-  local VIDEO_GRADE="null" VIDEO_PICK="" VIDEO_CROP="" VIDEO_PRE="" VIDEO_STABILIZE=0 CRF_1080=21 CRF_720=22 MAXRATE_1080=4.5M
+  local VIDEO_GRADE="null" VIDEO_PICK="" VIDEO_CROP="" VIDEO_PRE="" VIDEO_STABILIZE=0 CRF_1080=21 CRF_720=22 MAXRATE_1080=4.5M MAXRATE_720=2M
   local AUDIO_SRC="" AUDIO_START=0 AUDIO_LOOP=90 AUDIO_XFADE=4 AUDIO_HANDLE=0.5 AUDIO_FILTER="anull"
   local AUDIO_LAYER_SRC="" AUDIO_LAYER_START=0 AUDIO_LAYER_FILTER="anull" AUDIO_LAYER_GAIN=0
   # shellcheck disable=SC1090
@@ -97,7 +97,7 @@ process_scene() {
     "$o/video-1080.mp4"
   log "$id: encode 720p"
   "${FF[@]}" -i "$w/master.mp4" -vf "scale=1280:720:flags=lanczos" "${x264[@]}" -level:v 3.1 \
-    -crf "$CRF_720" -maxrate 2M -bufsize 4M "$o/video-720.mp4"
+    -crf "$CRF_720" -maxrate "$MAXRATE_720" -bufsize 4M "$o/video-720.mp4"
 
   log "$id: poster"
   local q=80

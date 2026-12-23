@@ -340,8 +340,12 @@ export class SettingsView {
           ),
           chip(
             'Weather',
-            (s) => s.weather,
-            (on) => ({ weather: on }),
+            (s) => s.weather && !!o.weather.place(),
+            (on) => {
+              // Nothing to show without a place: the way there is the next thing on the screen.
+              if (on && !o.weather.place()) queueMicrotask(() => this.open('weather'));
+              return { weather: on };
+            },
           ),
         ),
         pictureOnly,
@@ -754,7 +758,7 @@ export class SettingsView {
       : null;
     return this.view(
       'picture',
-      'Picture',
+      'Quality and motion',
       this.group(
         null,
         this.segmented(

@@ -37,7 +37,8 @@ const NIGHT_DIM = 0.4;
 /** A first visit at night starts in full light, and dims once there has been time to look. */
 const FIRST_NIGHT_MS = 60_000;
 /** The one-time question about the weather: a while after the place has opened, never on load. */
-const ASK_WEATHER_AFTER_MS = 8000;
+const ASK_WEATHER_AFTER_MS = 20_000;
+const ASK_WEATHER_FOR_MS = 30_000;
 /** "Outside now" changes the scene at most this often, and slowly. */
 const FOLLOW_EVERY_MS = 60 * 60_000;
 const FOLLOW_FADE_MS = 8000;
@@ -263,34 +264,35 @@ export function startApp(): { busy: () => boolean } {
     );
   };
 
-  // The one-time question. However it ends, it is not asked again: Settings has the rest.
+  // The one-time question. It never interrupts: after a while it is ready, and it comes along the
+  // next time someone reaches for the controls. However it ends, Settings has the rest.
   const ask = byId('ask');
   let askTimer = 0;
+  let askReady = false;
   const askWanted = () => settings.weather && !settings.weatherAsked && !weather.place;
   const closeAsk = () => {
     window.clearTimeout(askTimer);
     ask.classList.remove('is-shown');
     askTimer = window.setTimeout(() => (ask.hidden = true), 600);
   };
-  const maybeAskWeather = (after = ASK_WEATHER_AFTER_MS) => {
+  const maybeAskWeather = () => {
     window.clearTimeout(askTimer);
-    if (!askWanted()) return;
-    askTimer = window.setTimeout(() => {
-      // Not over a panel, not in the dark, not to an empty room.
-      if (anyPanelOpen() || asleep || document.hidden || !navigator.onLine) {
-        return maybeAskWeather();
-      }
-      if (!askWanted()) return;
-      update({ weatherAsked: true });
-      ask.hidden = false;
-      requestAnimationFrame(() => ask.classList.add('is-shown'));
-      announce('Show the weather where you are? The question is on the screen.');
-      const expire = () => {
-        if (ask.contains(document.activeElement)) askTimer = window.setTimeout(expire, 15_000);
-        else closeAsk();
-      };
-      askTimer = window.setTimeout(expire, 45_000);
-    }, after);
+    askTimer = window.setTimeout(() => (askReady = true), ASK_WEATHER_AFTER_MS);
+  };
+  const askWeather = () => {
+    // Not over a panel, not in the dark, not without the network it needs.
+    if (!askReady || !askWanted() || anyPanelOpen() || asleep || !navigator.onLine) return;
+    askReady = false;
+    update({ weatherAsked: true });
+    ask.hidden = false;
+    requestAnimationFrame(() => ask.classList.add('is-shown'));
+    announce('Show the weather where you are? The question is on the screen.');
+    const expire = () => {
+      if (ask.contains(document.activeElement)) askTimer = window.setTimeout(expire, 15_000);
+      else closeAsk();
+    };
+    window.clearTimeout(askTimer);
+    askTimer = window.setTimeout(expire, ASK_WEATHER_FOR_MS);
   };
   byId('ask-yes').addEventListener('click', async () => {
     closeAsk();
@@ -534,6 +536,9 @@ export function startApp(): { busy: () => boolean } {
     () => sheet.close(),
   );
   const anyPanelOpen = () => trayPanel.isOpen || sheet.isOpen;
+  let tabbing = false;
+  window.addEventListener('keydown', (e) => e.key === 'Tab' && (tabbing = true), true);
+  window.addEventListener('pointerdown', () => (tabbing = false), true);
   const idle = new IdleHider(
     app,
     CONTROLS_IDLE_MS,
@@ -541,14 +546,16 @@ export function startApp(): { busy: () => boolean } {
     () =>
       settings.keepControls ||
       anyPanelOpen() ||
-      // Keyboard focus on a control holds it (focus is never thrown away).
-      !!byId('controls').querySelector(':focus-visible') ||
+      // Moving through the controls by keyboard holds them. Esc alone does not: it hands focus back
+      // to a button that was opened with the mouse, and the bar would never leave.
+      (tabbing && !!byId('controls').querySelector(':focus-visible')) ||
       (fine && app.querySelector('.bar')!.matches(':hover')),
     () => {
       if (fine || !started || settings.swipeHinted) return;
       update({ swipeHinted: true });
       toast('Swipe for another place.', 4200);
     },
+    () => askWeather(),
   );
 
   // ---- state changes ---------------------------------------------------------------------

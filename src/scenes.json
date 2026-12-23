@@ -9,7 +9,7 @@
       "textShade": 1.2,
       "poster": "media/fireplace/poster.webp",
       "video": {
-        "loopSeconds": 42.92,
+        "loopSeconds": 44.44,
         "handleSeconds": 1,
         "sources": {
           "1080": "media/fireplace/video-1080.mp4",
@@ -99,14 +99,14 @@
     {
       "id": "ocean",
       "name": "Ocean at dusk",
-      "tagline": "Waves on the shore",
+      "tagline": "Waves after sunset",
       "sound": "Waves",
-      "accent": "#86a6c0",
-      "textShade": 0.7,
-      "focus": "72% 50%",
+      "accent": "#dfae90",
+      "textShade": 0.9,
+      "focus": "50% 50%",
       "poster": "media/ocean/poster.webp",
       "video": {
-        "loopSeconds": 25.4,
+        "loopSeconds": 52.48,
         "handleSeconds": 1,
         "sources": {
           "1080": "media/ocean/video-1080.mp4",
@@ -123,14 +123,14 @@
       "credits": [
         {
           "kind": "Video",
-          "title": "Waves Hitting the Shore at Night",
-          "author": "Engin Akyurt",
-          "authorUrl": "https://www.pexels.com/@enginakyurt/",
+          "title": "Waves of ocean in the dusk",
+          "author": "Ferdous Hasan",
+          "authorUrl": "https://www.pexels.com/video/waves-of-ocean-in-the-dusk-20013648/",
           "source": "Pexels",
-          "sourceUrl": "https://www.pexels.com/video/waves-hitting-the-shore-at-night-5560759/",
+          "sourceUrl": "https://www.pexels.com/video/waves-of-ocean-in-the-dusk-20013648/",
           "license": "Pexels License",
           "licenseUrl": "https://www.pexels.com/license/",
-          "changes": "Cropped, trimmed to a seamless loop, lightly graded, re-encoded"
+          "changes": "Levelled, cropped, trimmed to a seamless loop, graded a little darker, re-encoded"
         },
         {
           "kind": "Sound",
@@ -195,16 +195,16 @@
     },
     {
       "id": "sky",
-      "name": "Open sky",
-      "tagline": "Clouds at sunset",
+      "name": "Evening field",
+      "tagline": "Wind in the tall grass",
       "sound": "Wind",
-      "accent": "#e8b48c",
-      "textShade": 1.2,
-      "focus": "60% 50%",
+      "accent": "#f0b67a",
+      "textShade": 0.8,
+      "focus": "50% 50%",
       "poster": "media/sky/poster.webp",
       "video": {
-        "loopSeconds": 40.006633,
-        "handleSeconds": 1.001,
+        "loopSeconds": 21,
+        "handleSeconds": 1,
         "sources": {
           "1080": "media/sky/video-1080.mp4",
           "720": "media/sky/video-720.mp4"
@@ -220,10 +220,10 @@
       "credits": [
         {
           "kind": "Video",
-          "title": "Cloudy Sky at Sunset",
-          "author": "Tom Fisk",
-          "authorUrl": "https://www.pexels.com/@tomfisk/",
-          "sourceUrl": "https://www.pexels.com/video/cloudy-sky-at-sunset-10221670/",
+          "title": "Golden Hour Sunset Over Wheat Field",
+          "author": "Joshua Woroniecki",
+          "authorUrl": "https://www.pexels.com/video/golden-hour-sunset-over-wheat-field-29696293/",
+          "sourceUrl": "https://www.pexels.com/video/golden-hour-sunset-over-wheat-field-29696293/",
           "source": "Pexels",
           "license": "Pexels License",
           "licenseUrl": "https://www.pexels.com/license/",
@@ -250,6 +250,7 @@
       "accent": "#b3c0da",
       "textShade": 1.35,
       "focus": "66% 50%",
+      "focusTall": "22% 50%",
       "poster": "media/snow/poster.webp",
       "video": {
         "loopSeconds": 35.001633,

@@ -68,6 +68,7 @@ export class Stage {
     el.style.backgroundImage = `url("${assetUrl(scene.poster)}")`;
     // Per layer (not on .app), so an outgoing scene keeps its own framing while it fades.
     if (scene.focus) el.style.setProperty('--focus', scene.focus);
+    if (scene.focusTall) el.style.setProperty('--focus-tall', scene.focusTall);
     const player = new LoopPlayer(src, scene.video.loopSeconds, scene.video.handleSeconds);
     el.append(player.el);
     const layer: Layer = { scene, quality, el, player, failed: false };
@@ -139,9 +140,9 @@ export class Stage {
       .join(' ');
     const px = (n: number) => `${n.toFixed(1)}px`;
     const arch = px(r.width / 2 / s);
-    // Full size, still an arch; then a larger arch whose curve has passed outside the corners.
+    // Full size, still an arch; then its curve flattens against the top edge, crown in sight.
     const full = `inset(0px 0px 0px 0px round ${px(w / 2)} ${px(w / 2)} 0px 0px)`;
-    const open = `inset(${px(-0.2 * w)} ${px(-0.25 * w)} ${px(-0.04 * w)} round ${px(0.75 * w)} ${px(0.75 * w)} 0px 0px)`;
+    const open = `inset(${px(-0.06 * h)} ${px(-0.03 * w)} 0px round ${px(0.53 * w)} ${px(0.53 * w)} 0px 0px / ${px(0.05 * h)} ${px(0.05 * h)} 0px 0px)`;
     const easing = 'cubic-bezier(0.5, 0, 0.15, 1)';
     el.classList.add('is-shown', 'no-transition');
     el.animate(

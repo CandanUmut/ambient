@@ -28,10 +28,11 @@
       calc(9 * var(--u) / var(--back)) calc(9 * var(--u) / var(--back)) 0px 0px
   );
 }
-/* Open: a larger arch, whose curve has passed outside the corners of the screen. */
+/* Open: the arch as wide as the screen, its curve flattened against the top edge. The crown stays
+   in sight all the way; a larger round arch would lose it above the screen and look cut off. */
 .app.is-opening .stage,
 .app.is-closing:not([data-closed]) .stage {
-  clip-path: inset(-20vw -25vw -4vw round 75vw 75vw 0px 0px);
+  clip-path: inset(-6vh -3vw 0px round 53vw 53vw 0px 0px / 5vh 5vh 0px 0px);
 }
 .app.is-opening .stage {
   transition:

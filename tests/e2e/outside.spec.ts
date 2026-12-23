@@ -6,21 +6,31 @@ import { currentScene, seed, seedPlace, sky, stored } from './helpers';
 const lisbon = (page: Page) =>
   page.route('https://api.open-meteo.com/**', (r) => r.fulfill({ json: sky(61, 8, 17, 17.6) }));
 
-test('the weather is asked about once, a while after the place opens', async ({
+/** Leaves the page alone long enough for the question to be ready, then reaches for the controls. */
+const comeBack = async (page: Page) => {
+  await page.clock.runFor(21_000);
+  await expect(page.locator('#app')).toHaveAttribute('data-controls', 'hidden');
+  await expect(page.locator('#ask')).toBeHidden(); // it never comes by itself
+  await page.mouse.move(300, 300);
+  await page.mouse.move(340, 320);
+};
+
+test('the weather is asked about once, when someone comes back to the controls', async ({
   page,
   context,
 }) => {
+  await page.clock.install({ time: new Date(2026, 11, 20, 13, 0, 0) });
   await context.grantPermissions(['geolocation']);
   await context.setGeolocation({ latitude: 38.7223, longitude: -9.1393 });
   await lisbon(page);
   await seed(page, { visited: true, tempUnit: 'c' });
   await page.goto('./');
   const ask = page.locator('#ask');
-  await page.waitForTimeout(1500);
-  await expect(ask).toBeHidden(); // never on load
-  await expect(ask).toBeVisible({ timeout: 12_000 });
+  await comeBack(page);
+  await expect(ask).toBeVisible();
   await ask.getByRole('button', { name: 'Use my location' }).click();
   await expect(page.locator('.weather__temp')).toHaveText('18°');
+  await page.clock.runFor(1000);
   await expect(ask).toBeHidden();
   await expect.poll(() => stored(page)).toMatchObject({ weatherAsked: true });
 });
@@ -29,23 +39,24 @@ test('“No thanks” is an answer, and the question does not come back', async 
   await page.clock.install({ time: new Date(2026, 11, 20, 13, 0, 0) });
   await seed(page, { visited: true });
   await page.goto('./');
-  await page.clock.runFor(9000);
+  await comeBack(page);
   await page.locator('#ask-no').click();
   await expect.poll(() => stored(page)).toMatchObject({ weatherAsked: true, weather: false });
   await page.clock.runFor(1000);
   await expect(page.locator('#ask')).toBeHidden();
   await page.reload();
-  await page.clock.runFor(20_000);
+  await comeBack(page);
   await expect(page.locator('#ask')).toBeHidden();
 });
 
 test('a first visit is asked too, and choosing a city leads to the search', async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 11, 20, 13, 0, 0) });
   await page.goto('./');
-  await page.clock.runFor(12_000);
+  await page.clock.runFor(30_000);
+  await page.mouse.move(200, 200);
   await expect(page.locator('#ask')).toBeHidden(); // not over the welcome
   await page.locator('#begin-quiet').click();
-  await page.clock.runFor(9000);
+  await comeBack(page);
   await page.locator('#ask-city').click();
   await page.clock.runFor(600);
   await expect(page.locator('#settings input[type="search"]')).toBeFocused();
@@ -106,3 +117,32 @@ for (const [w, height] of [
     await context.close();
   });
 }
+
+test('Esc closes a panel opened with the mouse, and the controls still leave', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 11, 20, 13, 0, 0) });
+  await seed(page, { visited: true, weather: false });
+  await page.goto('./');
+  await page.locator('#btn-scenes').click();
+  await page.mouse.move(400, 100);
+  await page.clock.runFor(600);
+  await page.keyboard.press('Escape');
+  await page.clock.runFor(12_000);
+  await expect(page.locator('#app')).toHaveAttribute('data-controls', 'hidden');
+  // Someone moving through them by keyboard keeps them.
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  await page.clock.runFor(12_000);
+  await expect(page.locator('#app')).toHaveAttribute('data-controls', 'visible');
+});
+
+test('Weather without a place leads to choosing one', async ({ page }) => {
+  await seed(page, { visited: true, weather: false });
+  await page.goto('./');
+  await page.locator('#btn-settings').click();
+  const chip = page.locator('#settings').getByRole('checkbox', { name: 'Weather' });
+  await expect(chip).not.toBeChecked();
+  await chip.click();
+  await expect(page.locator('#settings input[type="search"]')).toBeVisible();
+  await page.locator('#settings .view:not([hidden]) .btn--back').click();
+  await expect(chip).not.toBeChecked(); // nothing to show yet, so it does not say otherwise
+});

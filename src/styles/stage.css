@@ -87,6 +87,15 @@
   pointer-events: none;
 }
 
+@media (max-aspect-ratio: 4/5) {
+  .layer {
+    background-position: var(--focus-tall, var(--focus, center));
+  }
+  .loop video {
+    object-position: var(--focus-tall, var(--focus, 50% 50%));
+  }
+}
+
 .loop video.is-behind {
   opacity: 1;
   z-index: 1;

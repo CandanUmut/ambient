@@ -355,13 +355,17 @@ test.describe('Hearth', () => {
       const el = (a.effect as KeyframeEffect).target as HTMLElement;
       a.pause();
       a.currentTime = Number(a.effect!.getTiming().duration) - 0.01;
-      const px = getComputedStyle(el)
-        .clipPath.match(/-?[\d.]+(?=px)/g)!
-        .map(Number);
-      // "inset(top sides bottom round radius …)": is the screen's corner inside the curve?
-      const [top, side, , r] = px as [number, number, number, number];
+      // "inset(top sides bottom round rx … / ry …)": is the screen's corner inside the curve?
+      const nums = (part: string) => part.match(/-?[\d.]+(?=px)/g)!.map(Number);
+      const [box, radii] = getComputedStyle(el).clipPath.split('round');
+      const [top, side] = nums(box!) as [number, number];
+      const [across, down] = radii!.split('/');
+      const rx = nums(across!)[0]!;
+      const ry = nums(down ?? across!)[0]!;
       a.play();
-      return { inside: Math.hypot(side + r, top + r) < r };
+      // Below the curve only the straight side counts; within it, the ellipse does.
+      const y = Math.max(0, (top + ry) / ry);
+      return { inside: side <= 0 && Math.hypot((side + rx) / rx, y) < 1 };
     });
     expect(await covered.jsonValue()).toEqual({ inside: true });
   });
