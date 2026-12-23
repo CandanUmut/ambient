@@ -793,6 +793,16 @@ export function startApp(): { busy: () => boolean } {
 
   // Gestures that may start media/full screen. Capture phase so it runs before buttons.
   window.addEventListener('click', begin, { capture: true });
+  // Safari on iPhone sends no click for a tap on the picture, only for controls (whose click does
+  // the job above). There, the finger lifting is the gesture.
+  window.addEventListener(
+    'touchend',
+    (e) => {
+      const t = e.target as Element;
+      if (!e.touches.length && !t.closest('button, a, input, label, .panel, .welcome')) begin(e);
+    },
+    { capture: true, passive: true },
+  );
   window.addEventListener(
     'keydown',
     (e) => {
