@@ -49,6 +49,22 @@ test('“No thanks” is an answer, and the question does not come back', async 
   await expect(page.locator('#ask')).toBeHidden();
 });
 
+for (const key of ['Escape', 'h']) {
+  test(`the weather question leaves with ${key}`, async ({ page }) => {
+    await page.clock.install({ time: new Date(2026, 11, 20, 13, 0, 0) });
+    await seed(page, { visited: true });
+    await page.goto('./');
+    await page.mouse.click(640, 300);
+    await page.clock.runFor(26_000);
+    await page.mouse.move(500, 300);
+    await page.mouse.move(540, 320);
+    await expect(page.locator('#ask')).toBeVisible();
+    await page.keyboard.press(key);
+    await page.clock.runFor(1000);
+    await expect(page.locator('#ask')).toBeHidden();
+  });
+}
+
 test('a first visit is asked too, and choosing a city leads to the search', async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 11, 20, 13, 0, 0) });
   await page.goto('./');
@@ -154,7 +170,7 @@ test('the clock can be placed with the clock in sight, also on a phone', async (
     isMobile: true,
   });
   const page = await context.newPage();
-  await seed(page, { visited: true, weather: false, autoFullscreen: false });
+  await seed(page, { visited: true, weather: false });
   await page.goto('./');
   await page.locator('#btn-settings').tap();
   await page.locator('[data-goto="appearance"]').tap();

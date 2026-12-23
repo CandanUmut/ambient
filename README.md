@@ -39,12 +39,13 @@ once, and leave it running.
 
 | Action                   | How                                                                                                  |
 | ------------------------ | ---------------------------------------------------------------------------------------------------- |
-| Start                    | Tap anywhere: it goes full screen, keeps the screen awake, and fades the sound in if sound is on     |
+| Start                    | Tap anywhere: it keeps the screen awake, and fades the sound in if sound is on                       |
 | Show the controls        | Tap, move the mouse or press a key. They fade away after 4 s, or tap the picture again               |
 | Change scene             | Scenes button, swipe left/right on a touch screen, or **← →** and **1–9** on a laptop                |
 | Add a sound, sleep timer | Under the scenes, behind the Scenes button                                                           |
+| Pause                    | Pause button, **P** or **Space**: picture and sound both rest until you press it again               |
 | Sound on/off and volume  | Speaker button and its slider, or **S**                                                              |
-| Full screen              | Corner button, or **F**. Leave it once and Hearth stops asking for it                                |
+| Full screen              | Its button in the bar, or **F**. It never happens by itself                                          |
 | Settings                 | Sliders button: what's on screen, position, dim, then Appearance, Weather, Picture and About         |
 | Picture only             | Turn off Clock, Date and Weather in Settings, press **H** on a laptop, or press and hold the picture |
 | Close a panel            | Tap outside it, pull the sheet down, or **Esc**                                                      |
