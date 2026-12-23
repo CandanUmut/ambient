@@ -153,3 +153,45 @@ test('long after the light is out the arch closes; waking opens it again', async
   await expect(page.locator('#bar')).toBeVisible();
   await expect(page.locator('.clock-frame')).toHaveCSS('opacity', '1');
 });
+
+for (const [width, height, size, touch] of [
+  [1440, 900, 'l', false],
+  [1280, 720, 'm', false],
+  [1024, 768, 'l', false],
+  [844, 390, 'm', true],
+] as const) {
+  test(`the bar never covers the date (${width}×${height}, ${size})`, async ({ browser }) => {
+    const context = await browser.newContext({
+      viewport: { width, height },
+      hasTouch: touch,
+      isMobile: touch,
+    });
+    const page = await context.newPage();
+    await page.clock.install({ time: new Date(2026, 8, 23, 14, 5) }); // a long date
+    await seed(page, {
+      visited: true,
+      weather: false,
+      sound: true,
+      keepControls: true,
+      clockSize: size,
+      scene: 'lake', // a long name
+    });
+    await page.goto('./');
+    await page.locator('#btn-scenes').click();
+    await page.getByRole('radio', { name: '60 minutes' }).check({ force: true });
+    await page.keyboard.press('Escape');
+    const apart = () =>
+      page.evaluate(() => {
+        const text = document.createRange();
+        text.selectNodeContents(document.querySelector('.clock__date')!);
+        const a = text.getBoundingClientRect();
+        const b = document.getElementById('bar')!.getBoundingClientRect();
+        return a.width > 0 && (a.right + 8 < b.left || a.bottom < b.top);
+      });
+    await expect(page.locator('#btn-sleep')).toBeVisible();
+    await expect.poll(apart).toBe(true);
+    await page.waitForTimeout(900); // and once everything has settled
+    expect(await apart()).toBe(true);
+    await context.close();
+  });
+}

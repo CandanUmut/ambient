@@ -177,6 +177,12 @@
   font-weight: 420;
   white-space: nowrap;
 }
+/* A phone on its side has little room beside the text, and volume buttons of its own. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .app[data-input='touch'] .volume {
+    display: none;
+  }
+}
 @media (min-width: 560px) {
   .bar__place {
     display: block;

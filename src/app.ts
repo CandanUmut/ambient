@@ -320,6 +320,21 @@ export function startApp(): { busy: () => boolean } {
     closeAsk();
   });
 
+  // The bar grows with the scene's name, the volume and the timer. Where it would reach the text
+  // in the corner, the text moves up above it, and stays there whether the bar is showing or not.
+  const bar = byId('bar');
+  const clockEl = app.querySelector<HTMLElement>('.clock')!;
+  const wide = window.matchMedia('(min-aspect-ratio: 5/4)');
+  const clearBar = () => {
+    const corner = wide.matches && settings.clockPosition === 'bottom-left';
+    // offset*: where the text belongs, without the slow drift that spares the screen.
+    const right = clockEl.offsetLeft + clockEl.offsetWidth;
+    const meets = corner && right + 24 > bar.getBoundingClientRect().left;
+    app.toggleAttribute('data-bar-meets', meets);
+  };
+  const sizes = new ResizeObserver(clearBar);
+  for (const el of [app, bar, clockEl]) sizes.observe(el);
+
   // ---- scene title card -----------------------------------------------------------------
   const titleEl = byId('scene-title');
   let titleTimer = 0;
@@ -572,6 +587,7 @@ export function startApp(): { busy: () => boolean } {
     settings = { ...settings, ...patch };
     persist();
     applyLook();
+    if ('clockPosition' in patch) clearBar();
     if ('hour12' in patch || 'seconds' in patch || 'date' in patch) clock.setOptions(settings);
     if ('quality' in patch && quality() !== prevQuality) stage.show(scene, quality());
     if ('still' in patch) stage.setStill(settings.still);
@@ -646,6 +662,7 @@ export function startApp(): { busy: () => boolean } {
   function toggleText(): void {
     const anyShown = settings.showClock || settings.date || settings.weather;
     if (anyShown) {
+      if (!ask.hidden) closeAsk();
       beforeHide = {
         showClock: settings.showClock,
         date: settings.date,
@@ -876,6 +893,7 @@ export function startApp(): { busy: () => boolean } {
   /** Esc goes back one level in Settings, then closes whatever is open. */
   const escape = () => {
     if (sheet.isOpen && settingsView.back()) return;
+    if (!ask.hidden) closeAsk();
     trayPanel.close();
     sheet.close();
   };
@@ -885,7 +903,7 @@ export function startApp(): { busy: () => boolean } {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
       const target = e.target as HTMLElement;
       if (e.key === 'Escape') {
-        if (anyPanelOpen()) {
+        if (anyPanelOpen() || !ask.hidden) {
           escape();
           idle.poke();
         }
@@ -913,7 +931,7 @@ export function startApp(): { busy: () => boolean } {
     });
   } else {
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && anyPanelOpen()) escape();
+      if (e.key === 'Escape' && (anyPanelOpen() || !ask.hidden)) escape();
     });
   }
 
