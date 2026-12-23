@@ -9,7 +9,7 @@
       "textShade": 1.2,
       "poster": "media/fireplace/poster.webp",
       "video": {
-        "loopSeconds": 42.92,
+        "loopSeconds": 44.44,
         "handleSeconds": 1,
         "sources": {
           "1080": "media/fireplace/video-1080.mp4",
@@ -28,7 +28,6 @@
           "kind": "Video",
           "title": "Cozy Indoor Wood Fire Flames at Night",
           "author": "Elgiba Movie",
-          "authorUrl": "https://www.pexels.com/@elgiba-movie-202383754/",
           "source": "Pexels",
           "sourceUrl": "https://www.pexels.com/video/cozy-indoor-wood-fire-flames-at-night-30715476/",
           "license": "Pexels License",
@@ -39,7 +38,6 @@
           "kind": "Sound",
           "title": "Fireplace for Six Minutes (Stereo)",
           "author": "petebuchwald",
-          "authorUrl": "https://freesound.org/people/petebuchwald/",
           "source": "Freesound",
           "sourceUrl": "https://freesound.org/people/petebuchwald/sounds/496130/",
           "license": "CC0 1.0",
@@ -76,7 +74,6 @@
           "kind": "Video",
           "title": "Rain Water Sliding Down The Glass Window Surface",
           "author": "Aleks BM",
-          "authorUrl": "https://www.pexels.com/@aleks-bm-3474052/",
           "source": "Pexels",
           "sourceUrl": "https://www.pexels.com/video/rain-water-sliding-down-the-glass-window-surface-5197762/",
           "license": "Pexels License",
@@ -87,7 +84,6 @@
           "kind": "Sound",
           "title": "Rain as heard from inside a greenhouse",
           "author": "richwise",
-          "authorUrl": "https://freesound.org/people/richwise/",
           "source": "Freesound",
           "sourceUrl": "https://freesound.org/people/richwise/sounds/724263/",
           "license": "CC0 1.0",
@@ -99,14 +95,14 @@
     {
       "id": "ocean",
       "name": "Ocean at dusk",
-      "tagline": "Waves on the shore",
+      "tagline": "Waves after sunset",
       "sound": "Waves",
-      "accent": "#86a6c0",
-      "textShade": 0.7,
-      "focus": "72% 50%",
+      "accent": "#dfae90",
+      "textShade": 0.9,
+      "focus": "50% 50%",
       "poster": "media/ocean/poster.webp",
       "video": {
-        "loopSeconds": 36.9,
+        "loopSeconds": 52.48,
         "handleSeconds": 1,
         "sources": {
           "1080": "media/ocean/video-1080.mp4",
@@ -123,20 +119,18 @@
       "credits": [
         {
           "kind": "Video",
-          "title": "Waves Hitting the Shore at Night",
-          "author": "Engin Akyurt",
-          "authorUrl": "https://www.pexels.com/@enginakyurt/",
+          "title": "Waves of ocean in the dusk",
+          "author": "Ferdous Hasan",
           "source": "Pexels",
-          "sourceUrl": "https://www.pexels.com/video/waves-hitting-the-shore-at-night-5560759/",
+          "sourceUrl": "https://www.pexels.com/video/waves-of-ocean-in-the-dusk-20013648/",
           "license": "Pexels License",
           "licenseUrl": "https://www.pexels.com/license/",
-          "changes": "Cropped, trimmed to a seamless loop, lightly graded, re-encoded"
+          "changes": "Levelled, cropped, trimmed to a seamless loop, graded a little darker, re-encoded"
         },
         {
           "kind": "Sound",
           "title": "Calm ocean waves",
           "author": "SamsterBirdies",
-          "authorUrl": "https://freesound.org/people/SamsterBirdies/",
           "source": "Freesound",
           "sourceUrl": "https://freesound.org/people/SamsterBirdies/sounds/578524/",
           "license": "CC0 1.0",
@@ -173,7 +167,6 @@
           "kind": "Video",
           "title": "Landscape with stream in forest",
           "author": "I Am Sorin",
-          "authorUrl": "https://www.pexels.com/@iamsorin/",
           "sourceUrl": "https://www.pexels.com/video/landscape-with-stream-in-forest-9661896/",
           "source": "Pexels",
           "license": "Pexels License",
@@ -184,7 +177,6 @@
           "kind": "Sound",
           "title": "Birds singing at stream",
           "author": "enhuber",
-          "authorUrl": "https://freesound.org/people/enhuber/",
           "sourceUrl": "https://freesound.org/people/enhuber/sounds/517913/",
           "source": "Freesound",
           "license": "CC0 1.0",
@@ -194,17 +186,74 @@
       ]
     },
     {
+      "id": "lake",
+      "name": "Mountain lake",
+      "tagline": "A clear, still morning",
+      "sound": "Lake",
+      "accent": "#a9cbb4",
+      "textShade": 0.75,
+      "focus": "50% 50%",
+      "poster": "media/lake/poster.webp",
+      "video": {
+        "loopSeconds": 22.489,
+        "handleSeconds": 1.001,
+        "sources": {
+          "1080": "media/lake/video-1080.mp4",
+          "720": "media/lake/video-720.mp4"
+        }
+      },
+      "audio": {
+        "loopSeconds": 92,
+        "handleSeconds": 0.5,
+        "m4a": "media/lake/audio.m4a",
+        "webm": "media/lake/audio.webm",
+        "gainDb": 0
+      },
+      "credits": [
+        {
+          "kind": "Video",
+          "title": "Langbathsee_Bergsee",
+          "author": "Nicky Pe",
+          "source": "Pexels",
+          "sourceUrl": "https://www.pexels.com/video/langbathsee_bergsee-18270650/",
+          "license": "Pexels License",
+          "licenseUrl": "https://www.pexels.com/license/",
+          "changes": "One moving boat painted out, trimmed to a seamless loop, softened colours, re-encoded"
+        },
+        {
+          "kind": "Sound",
+          "title": "Gentle lapping waves - Sand Point Beach 6-20-24",
+          "author": "Ambient-X",
+          "source": "Freesound",
+          "sourceUrl": "https://freesound.org/people/Ambient-X/sounds/743342/",
+          "license": "CC BY 4.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+          "changes": "Trimmed to a seamless loop, filtered, mixed with the birdsong, levelled, re-encoded"
+        },
+        {
+          "kind": "Sound",
+          "title": "Ambiance montagne printemps oiseaux",
+          "author": "indieground",
+          "source": "Freesound",
+          "sourceUrl": "https://freesound.org/people/indieground/sounds/223818/",
+          "license": "CC0 1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "changes": "Birdsong only, mixed quietly under the water, re-encoded"
+        }
+      ]
+    },
+    {
       "id": "sky",
-      "name": "Open sky",
-      "tagline": "Clouds at sunset",
+      "name": "Evening field",
+      "tagline": "Wind in the wheat",
       "sound": "Wind",
-      "accent": "#e8b48c",
-      "textShade": 1.2,
-      "focus": "60% 50%",
+      "accent": "#f0b98a",
+      "textShade": 0.8,
+      "focus": "50% 50%",
       "poster": "media/sky/poster.webp",
       "video": {
-        "loopSeconds": 40.006633,
-        "handleSeconds": 1.001,
+        "loopSeconds": 60.12,
+        "handleSeconds": 1,
         "sources": {
           "1080": "media/sky/video-1080.mp4",
           "720": "media/sky/video-720.mp4"
@@ -220,20 +269,18 @@
       "credits": [
         {
           "kind": "Video",
-          "title": "Cloudy Sky at Sunset",
-          "author": "Tom Fisk",
-          "authorUrl": "https://www.pexels.com/@tomfisk/",
-          "sourceUrl": "https://www.pexels.com/video/cloudy-sky-at-sunset-10221670/",
+          "title": "A Wheat Field at Sunset",
+          "author": "Zura Narimanishvili",
           "source": "Pexels",
+          "sourceUrl": "https://www.pexels.com/video/a-wheat-field-at-sunset-8696284/",
           "license": "Pexels License",
           "licenseUrl": "https://www.pexels.com/license/",
-          "changes": "Trimmed to a seamless loop, lightly graded, re-encoded"
+          "changes": "Trimmed to a seamless loop, light evened out, graded, re-encoded"
         },
         {
           "kind": "Sound",
           "title": "Wind Over Holehead Hill",
           "author": "Sandy-Ogilvie",
-          "authorUrl": "https://freesound.org/people/Sandy-Ogilvie/",
           "sourceUrl": "https://freesound.org/people/Sandy-Ogilvie/sounds/847257/",
           "source": "Freesound",
           "license": "CC0 1.0",
@@ -245,13 +292,14 @@
     {
       "id": "snow",
       "name": "Snowfall",
-      "tagline": "Dusk and quiet music",
-      "sound": "Music",
-      "accent": "#a9bfe0",
-      "textShade": 1.2,
+      "tagline": "A street lamp at night",
+      "sound": "Snow",
+      "accent": "#f0b27a",
+      "textShade": 0.8,
+      "focus": "67% 50%",
       "poster": "media/snow/poster.webp",
       "video": {
-        "loopSeconds": 40,
+        "loopSeconds": 46,
         "handleSeconds": 1,
         "sources": {
           "1080": "media/snow/video-1080.mp4",
@@ -268,35 +316,80 @@
       "credits": [
         {
           "kind": "Video",
-          "title": "Snow and woodland Stream",
-          "author": "an unnamed contributor",
-          "source": "Internet Archive",
-          "sourceUrl": "https://archive.org/details/SnowAndStream",
-          "license": "CC0 1.0",
-          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-          "changes": "Graded from afternoon to dusk, combined with the falling snow below, trimmed to a seamless loop, re-encoded"
-        },
-        {
-          "kind": "Falling snow",
-          "title": "Snow Falling (Free to Use HD Special Effect)",
-          "author": "Jeffrey Beach, Beachfront Productions",
-          "authorUrl": "http://beachfrontprod.blogspot.com",
-          "source": "Internet Archive",
-          "sourceUrl": "https://archive.org/details/SnowFalling_201402",
-          "license": "CC BY 3.0",
-          "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
-          "changes": "Real snow filmed at night, layered over the stream in two depths"
+          "title": "Street Light and Snow in Winter",
+          "author": "Durim Zeqiri",
+          "source": "Pexels",
+          "sourceUrl": "https://www.pexels.com/video/street-light-and-snow-in-winter-11855892/",
+          "license": "Pexels License",
+          "licenseUrl": "https://www.pexels.com/license/",
+          "changes": "Trimmed to a seamless loop, slow camera drift and light change evened out, one distant lamp covered, mirrored, re-encoded"
         },
         {
           "kind": "Sound",
-          "title": "Drone in D",
-          "author": "Kevin MacLeod",
-          "authorUrl": "https://incompetech.com/",
-          "source": "incompetech.com",
-          "sourceUrl": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200044",
-          "license": "CC BY 4.0",
-          "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-          "changes": "Trimmed to a seamless loop, loudness-normalized"
+          "title": "Nanos, Slovenia: Wind in pine forest",
+          "author": "Bojan Marušič",
+          "source": "radio aporee ::: maps",
+          "sourceUrl": "https://archive.org/details/aporee_59166_67894",
+          "license": "Public domain",
+          "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+          "changes": "Trimmed to a seamless loop, softened, loudness-normalized"
+        },
+        {
+          "kind": "Sound",
+          "title": "Schönbuch, Tübingen: The first snow of winter",
+          "author": "thirdsilence",
+          "source": "radio aporee ::: maps",
+          "sourceUrl": "https://archive.org/details/aporee_66005_76312",
+          "license": "CC BY 3.0",
+          "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+          "changes": "Trimmed to a seamless loop, high-pass filtered, mixed quietly under the wind"
+        }
+      ]
+    },
+    {
+      "id": "moon",
+      "name": "Moonlit sea",
+      "tagline": "Under a full moon",
+      "sound": "Waves",
+      "accent": "#f3b06a",
+      "textShade": 1.4,
+      "focus": "50% 50%",
+      "poster": "media/moon/poster.webp",
+      "video": {
+        "loopSeconds": 23.8,
+        "handleSeconds": 1,
+        "sources": {
+          "1080": "media/moon/video-1080.mp4",
+          "720": "media/moon/video-720.mp4"
+        }
+      },
+      "audio": {
+        "loopSeconds": 100,
+        "handleSeconds": 0.5,
+        "m4a": "media/moon/audio.m4a",
+        "webm": "media/moon/audio.webm",
+        "gainDb": 0
+      },
+      "credits": [
+        {
+          "kind": "Video",
+          "title": "Full moon over the Black Sea",
+          "author": "TatianaTz",
+          "source": "Pixabay",
+          "sourceUrl": "https://pixabay.com/videos/sea-full-moon-waves-wind-nocturne-227600/",
+          "license": "Pixabay Content License",
+          "licenseUrl": "https://pixabay.com/service/license-summary/",
+          "changes": "A wide strip of the upright original, steadied, exposure evened out, waves darkened, joined to its mirror image as a seamless loop, re-encoded"
+        },
+        {
+          "kind": "Sound",
+          "title": "Waves crashing on shore",
+          "author": "jamgypsy",
+          "source": "Freesound",
+          "sourceUrl": "https://freesound.org/people/jamgypsy/sounds/795445/",
+          "license": "CC0 1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "changes": "Trimmed to a seamless loop, softened, loudness-normalized"
         }
       ]
     }

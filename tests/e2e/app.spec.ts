@@ -69,7 +69,7 @@ test.describe('Hearth', () => {
     await page.locator('#btn-scenes').click();
     await expect(page.locator('#tray')).toBeVisible();
     const cards = page.locator('.card');
-    await expect(cards).toHaveCount(6);
+    await expect(cards).toHaveCount(8);
     await cards.nth(1).click();
     expect(await currentScene(page)).toContain('/rain/');
     // During the crossfade both layers exist; afterwards only the new one remains.
@@ -150,7 +150,7 @@ test.describe('Hearth', () => {
     const dim = await page.evaluate(() =>
       getComputedStyle(document.getElementById('app')!).getPropertyValue('--dim').trim(),
     );
-    expect(Number(dim)).toBeCloseTo(0.5);
+    expect(Number(dim)).toBeCloseTo(0.4);
     await expect(page.locator('#app')).toHaveAttribute('data-light', 'night');
   });
 
@@ -255,6 +255,9 @@ test.describe('Hearth', () => {
     await page.locator('#btn-scenes').click();
     await page.getByRole('switch', { name: /Outside now/ }).check();
     await expect.poll(() => currentScene(page)).toContain('/rain/');
+    // The picker steps aside, and only then is the place named, where it can be read.
+    await expect(page.locator('#tray')).toBeHidden();
+    await expect(page.locator('.scene-title')).toHaveClass(/is-shown/);
     await expect(page.locator('.scene-title__sub')).toHaveText('It’s raining outside');
     await expect(page.locator('#outside-sub')).toHaveText('Light rain in Oslo');
     expect(new URL(page.url()).hash).toBe('');
@@ -280,7 +283,15 @@ test.describe('Hearth', () => {
     await page.locator('#btn-scenes').click();
     await page.getByRole('switch', { name: /Outside now/ }).check();
     await expect.poll(() => currentScene(page)).toContain('/forest/');
-    await expect(page.locator('#weather-title')).toBeVisible();
+    // An offer, not a form: the switch did its job, and the picker makes way for the place.
+    await expect(page.locator('#toast')).toContainText('choose a city in Settings');
+    await expect(page.locator('#tray')).toBeHidden();
+    await expect(page.locator('#settings')).toBeHidden();
+    // And that is where the city is asked for.
+    await page.locator('#btn-settings').click();
+    await expect(page.locator('#toast')).not.toHaveClass(/is-shown/);
+    await page.locator('[data-goto="weather"]').click();
+    await expect(page.locator('#settings input[type="search"]')).toBeVisible();
   });
 
   test('a link opens its moment: scene and added sound', async ({ page }) => {
@@ -352,13 +363,17 @@ test.describe('Hearth', () => {
       const el = (a.effect as KeyframeEffect).target as HTMLElement;
       a.pause();
       a.currentTime = Number(a.effect!.getTiming().duration) - 0.01;
-      const px = getComputedStyle(el)
-        .clipPath.match(/-?[\d.]+(?=px)/g)!
-        .map(Number);
-      // "inset(top sides bottom round radius …)": is the screen's corner inside the curve?
-      const [top, side, , r] = px as [number, number, number, number];
+      // "inset(top sides bottom round rx … / ry …)": is the screen's corner inside the curve?
+      const nums = (part: string) => part.match(/-?[\d.]+(?=px)/g)!.map(Number);
+      const [box, radii] = getComputedStyle(el).clipPath.split('round');
+      const [top, side] = nums(box!) as [number, number];
+      const [across, down] = radii!.split('/');
+      const rx = nums(across!)[0]!;
+      const ry = nums(down ?? across!)[0]!;
       a.play();
-      return { inside: Math.hypot(side + r, top + r) < r };
+      // Below the curve only the straight side counts; within it, the ellipse does.
+      const y = Math.max(0, (top + ry) / ry);
+      return { inside: side <= 0 && Math.hypot((side + rx) / rx, y) < 1 };
     });
     expect(await covered.jsonValue()).toEqual({ inside: true });
   });
@@ -388,9 +403,9 @@ test.describe('Hearth', () => {
     await page.locator('#btn-settings').click();
     const sheet = page.locator('#settings');
     await expect(sheet).toBeVisible();
-    await sheet.getByRole('radio', { name: 'Top left' }).check();
     await sheet.getByRole('slider', { name: 'Dim' }).fill('30');
     await sheet.getByRole('button', { name: /Appearance/ }).click();
+    await sheet.getByRole('radio', { name: 'Top left' }).check();
     await sheet.getByRole('radio', { name: 'Serif' }).check();
     await sheet.getByRole('radio', { name: 'Ember' }).check();
     await sheet.getByRole('radio', { name: 'Light', exact: true }).check();
@@ -432,10 +447,7 @@ test.describe('Hearth', () => {
     await expect(page.locator('.clock__time')).toBeHidden();
   });
 
-  test('weather: never asks by itself; set in Settings, it joins the quiet line', async ({
-    page,
-    context,
-  }) => {
+  test('weather: set in Settings, it joins the quiet line', async ({ page, context }) => {
     await context.grantPermissions(['geolocation']);
     await context.setGeolocation({ latitude: 38.7223, longitude: -9.1393 });
     await page.route('https://api.open-meteo.com/**', (route) =>

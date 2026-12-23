@@ -57,13 +57,24 @@
         </svg>
         <div class="welcome__inner">
           <p class="welcome__word">hearth</p>
-          <p class="welcome__line">Real places, gentle sound, a quiet clock.</p>
+          <p class="welcome__line">Real places, real sound, a quiet clock.</p>
           <div class="welcome__actions">
             <button class="welcome__begin" id="begin" type="button">Begin with sound</button>
             <button class="welcome__quiet" id="begin-quiet" type="button">Begin quietly</button>
           </div>
         </div>
       </div>
+
+      <section class="ask" id="ask" aria-labelledby="ask-text" hidden>
+        <p id="ask-text">Show the weather where you are?</p>
+        <div class="ask__actions">
+          <button class="text-btn text-btn--strong" id="ask-yes" type="button">
+            Use my location
+          </button>
+          <button class="text-btn" id="ask-city" type="button">Choose a city</button>
+          <button class="text-btn" id="ask-no" type="button">No thanks</button>
+        </div>
+      </section>
 
       <p class="hint" id="hint" hidden></p>
       <p class="toast" id="toast" role="status" aria-live="polite"></p>

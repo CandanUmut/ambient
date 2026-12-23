@@ -17,6 +17,9 @@ describe('pickQuality', () => {
     expect(pickQuality('auto', screen(1280, 800, 1.5))).toBe('1080');
     expect(pickQuality('auto', screen(800, 1280, 1.5))).toBe('1080');
   });
+  it('uses 1080p on a 1440×900 laptop: 720p is visibly soft there', () => {
+    expect(pickQuality('auto', screen(1440, 900, 1))).toBe('1080');
+  });
   it('uses 720p on small screens or with Save-Data', () => {
     expect(pickQuality('auto', screen(1280, 720, 1))).toBe('720');
     expect(pickQuality('auto', screen(2560, 1600, 2, true))).toBe('720');

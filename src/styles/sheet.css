@@ -148,11 +148,13 @@
 .sheet__body {
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 0 22px 22px;
+  padding: 0 22px 32px;
   user-select: text;
   -webkit-user-select: text;
   scrollbar-width: thin;
   scrollbar-color: rgb(242 237 230 / 0.2) transparent;
+  /* More below: the last lines fade while there is something left to scroll to. */
+  mask-image: linear-gradient(to top, transparent, #000 28px);
 }
 
 .group {
@@ -181,6 +183,11 @@
   min-height: 52px;
   padding-block: 4px;
   font-size: 0.9375rem;
+}
+
+.row--outside {
+  flex-wrap: nowrap;
+  cursor: pointer;
 }
 
 .row__label {
@@ -289,12 +296,6 @@
 .chip__check .icon {
   width: 18px;
   height: 18px;
-}
-/* On/off chips (checkboxes): off reads as struck through. Choice chips (radios) don't. */
-.chip input[type='checkbox']:not(:checked) + span {
-  text-decoration: line-through;
-  text-decoration-color: rgb(255 255 255 / 0.25);
-  text-decoration-thickness: 1px;
 }
 .chip input[type='radio']:not(:checked) + span {
   color: var(--ink-2);
@@ -806,7 +807,7 @@
 .credit__item {
   max-width: 46ch;
   display: grid;
-  grid-template-columns: 52px 1fr;
+  grid-template-columns: 72px 1fr;
   gap: var(--s2);
   margin: 6px 0;
   font-size: 0.8125rem;
@@ -849,7 +850,15 @@
 
 /* ---- touch: 44 px targets for a tablet at arm's length ------------------------------------ */
 .app[data-input='touch'] .seg__opt > span {
-  padding-block: 12px;
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding-block: 4px;
+}
+.app[data-input='touch'] .swatch__input {
+  inset: -5px;
+  width: calc(100% + 10px);
+  height: calc(100% + 10px);
 }
 .app[data-input='touch'] .chip > span,
 .app[data-input='touch'] .text-btn,

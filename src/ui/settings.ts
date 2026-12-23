@@ -17,6 +17,8 @@ export interface SettingsViewOptions {
   finePointer: boolean;
   weather: WeatherControls;
   onChange: (patch: Partial<Settings>) => void;
+  /** Turns "Outside now" on or off. */
+  onFollow: (on: boolean) => void;
   onClose: () => void;
   /** Appearance is open: the app lifts the clock into view while it is being styled. */
   onPreview: (on: boolean) => void;
@@ -63,6 +65,7 @@ export class SettingsView {
   private readonly views = new Map<ViewId, HTMLElement>();
   private current: ViewId = 'main';
   private settings: Settings | null = null;
+  private readonly outsideLine = h('span', { class: 'outside__sub' });
 
   constructor(
     private readonly dialog: HTMLElement,
@@ -82,6 +85,11 @@ export class SettingsView {
   update(s: Settings): void {
     this.settings = s;
     for (const fn of this.sync) fn(s);
+  }
+
+  /** What "Outside now" is doing, in words (the picker shows the same line). */
+  setOutsideLine(text: string): void {
+    this.outsideLine.textContent = text;
   }
 
   /** Opens a sub-view directly (e.g. Weather, when it is turned on without a place). */
@@ -264,39 +272,6 @@ export class SettingsView {
     );
     this.sync.push((s) => (pictureOnly.hidden = s.showClock || s.date || s.weather));
 
-    const posName = `pos-${++uid}`;
-    const tiles = h(
-      'div',
-      { class: 'tiles', role: 'radiogroup', 'aria-label': 'Position' },
-      ...POSITIONS.map((p) => {
-        const input = h('input', {
-          type: 'radio',
-          name: posName,
-          value: p.value,
-          class: 'tile__input',
-        });
-        input.addEventListener(
-          'change',
-          () => input.checked && o.onChange({ clockPosition: p.value }),
-        );
-        this.sync.push((s) => {
-          input.checked = s.clockPosition === p.value;
-          input.disabled = !s.showClock && !s.date && !s.weather;
-        });
-        return h(
-          'label',
-          { class: 'tile' },
-          input,
-          h(
-            'span',
-            { class: `tile__screen tile__screen--${p.value}`, 'aria-hidden': 'true' },
-            h('span', { class: 'tile__text' }),
-          ),
-          h('span', { class: 'tile__label' }, p.label),
-        );
-      }),
-    );
-
     const shortcuts = o.finePointer
       ? h(
           'p',
@@ -332,33 +307,58 @@ export class SettingsView {
           ),
           chip(
             'Weather',
-            (s) => s.weather,
-            (on) => ({ weather: on }),
+            (s) => s.weather && !!o.weather.place(),
+            (on) => {
+              // Nothing to show without a place: the way there is the next thing on the screen.
+              if (on && !o.weather.place()) queueMicrotask(() => this.open('weather'));
+              return { weather: on };
+            },
           ),
         ),
         pictureOnly,
       ),
-      this.group('Position', tiles),
       this.group(
-        null,
-        this.dimRow(),
-        this.nightNote(),
-        this.link('appearance', 'Appearance', (s) => {
-          const face = FACES.find((f) => f.value === s.typeface)?.label ?? '';
-          return `${face} · ${colorName(s.textColor)}`;
-        }),
+        'Outside',
+        this.outsideRow(),
         this.link('weather', 'Weather', (s) => {
           if (!s.weather) return 'Off';
           const p = o.weather.place();
           const unit = (s.tempUnit === 'auto' ? defaultUnit() : s.tempUnit).toUpperCase();
           return p ? `${p.name?.split(',')[0] ?? 'Your location'} · °${unit}` : 'Not set';
         }),
-        this.link('picture', 'Picture', (s) =>
+      ),
+      this.group(
+        'Picture',
+        this.dimRow(),
+        this.nightNote(),
+        this.link('appearance', 'Appearance', (s) => {
+          const face = FACES.find((f) => f.value === s.typeface)?.label ?? '';
+          return `${face} · ${colorName(s.textColor)}`;
+        }),
+        this.link('picture', 'Quality and motion', (s) =>
           s.still ? 'Still' : s.quality === 'auto' ? 'Auto quality' : `${s.quality}p`,
         ),
         this.link('about', 'About Hearth'),
       ),
       shortcuts,
+    );
+  }
+
+  /** "Outside now", also here: the picker is not the only place someone will look for it. */
+  private outsideRow(): HTMLElement {
+    const input = h('input', { type: 'checkbox', role: 'switch', class: 'switch' });
+    input.addEventListener('change', () => this.o.onFollow(input.checked));
+    this.sync.push((s) => (input.checked = s.follow));
+    return h(
+      'label',
+      { class: 'row row--outside' },
+      h(
+        'span',
+        { class: 'outside__text' },
+        h('span', { class: 'row__label' }, 'Outside now'),
+        this.outsideLine,
+      ),
+      input,
     );
   }
 
@@ -408,6 +408,39 @@ export class SettingsView {
 
   private buildAppearance(): HTMLElement {
     const o = this.o;
+    const posName = `pos-${++uid}`;
+    const positions = h(
+      'div',
+      { class: 'tiles', role: 'radiogroup', 'aria-label': 'Position' },
+      ...POSITIONS.map((p) => {
+        const input = h('input', {
+          type: 'radio',
+          name: posName,
+          value: p.value,
+          class: 'tile__input',
+        });
+        input.addEventListener(
+          'change',
+          () => input.checked && o.onChange({ clockPosition: p.value }),
+        );
+        this.sync.push((s) => {
+          input.checked = s.clockPosition === p.value;
+          input.disabled = !s.showClock && !s.date && !s.weather;
+        });
+        return h(
+          'label',
+          { class: 'tile' },
+          input,
+          h(
+            'span',
+            { class: `tile__screen tile__screen--${p.value}`, 'aria-hidden': 'true' },
+            h('span', { class: 'tile__text' }),
+          ),
+          h('span', { class: 'tile__label' }, p.label),
+        );
+      }),
+    );
+
     const faceName = `face-${++uid}`;
     const faces = h(
       'div',
@@ -516,6 +549,7 @@ export class SettingsView {
     const resetBtn = h('button', { class: 'text-btn', type: 'button' }, 'Reset appearance');
     resetBtn.addEventListener('click', () =>
       o.onChange({
+        clockPosition: DEFAULTS.clockPosition,
         typeface: DEFAULTS.typeface,
         textColor: DEFAULTS.textColor,
         weight: DEFAULTS.weight,
@@ -527,6 +561,7 @@ export class SettingsView {
     return this.view(
       'appearance',
       'Appearance',
+      this.group('Position', positions),
       this.group('Typeface', faces),
       h(
         'section',
@@ -724,7 +759,7 @@ export class SettingsView {
       : null;
     return this.view(
       'picture',
-      'Picture',
+      'Quality and motion',
       this.group(
         null,
         this.segmented(

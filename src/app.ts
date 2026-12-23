@@ -33,7 +33,12 @@ const CONTROLS_IDLE_MS = 4000;
 /** After a place has opened: time to find the controls. */
 const FIRST_IDLE_MS = 8000;
 const HOLD_MS = 600;
-const NIGHT_DIM = 0.5;
+const NIGHT_DIM = 0.4;
+/** A first visit at night starts in full light, and dims once there has been time to look. */
+const FIRST_NIGHT_MS = 20_000;
+/** The one-time question about the weather: a while after the place has opened, never on load. */
+const ASK_WEATHER_AFTER_MS = 20_000;
+const ASK_WEATHER_FOR_MS = 30_000;
 /** "Outside now" changes the scene at most this often, and slowly. */
 const FOLLOW_EVERY_MS = 60 * 60_000;
 const FOLLOW_FADE_MS = 8000;
@@ -122,8 +127,11 @@ export function startApp(): { busy: () => boolean } {
   let nightNow = isNight();
   /** Darkness and quiet added by the sleep timer in its last ten minutes. */
   let burn = burnAt(Infinity);
+  let firstLook = !settings.visited;
+  const nightFloor = () => (settings.nightDim && nightNow && !firstLook ? NIGHT_DIM : null);
   const effectiveDim = () => {
-    const dim = settings.nightDim && nightNow ? Math.max(settings.dim, NIGHT_DIM) : settings.dim;
+    const floor = nightFloor();
+    const dim = floor !== null ? Math.max(settings.dim, floor) : settings.dim;
     return 1 - (1 - dim) * (1 - burn.dim);
   };
   const applyLook = () => {
@@ -223,7 +231,11 @@ export function startApp(): { busy: () => boolean } {
     // reliably announce the new text.
     toastEl.textContent = msg;
     toastEl.classList.add('is-shown');
-    toastTimer = window.setTimeout(() => toastEl.classList.remove('is-shown'), ms);
+    toastTimer = window.setTimeout(hushToast, ms);
+  };
+  const hushToast = () => {
+    window.clearTimeout(toastTimer);
+    toastEl.classList.remove('is-shown');
   };
 
   // ---- weather ------------------------------------------------------------------------
@@ -255,6 +267,59 @@ export function startApp(): { busy: () => boolean } {
       350,
     );
   };
+
+  // The one-time question. It never interrupts: after a while it is ready, and it comes along the
+  // next time someone reaches for the controls. However it ends, Settings has the rest.
+  const ask = byId('ask');
+  let askTimer = 0;
+  let askReady = false;
+  const askWanted = () => settings.weather && !settings.weatherAsked && !weather.place;
+  const closeAsk = () => {
+    window.clearTimeout(askTimer);
+    ask.classList.remove('is-shown');
+    askTimer = window.setTimeout(() => (ask.hidden = true), 600);
+  };
+  const maybeAskWeather = () => {
+    window.clearTimeout(askTimer);
+    askTimer = window.setTimeout(() => (askReady = true), ASK_WEATHER_AFTER_MS);
+  };
+  const askWeather = () => {
+    // Not over a panel, not in the dark, not without the network it needs.
+    if (!askReady || !askWanted() || anyPanelOpen() || asleep || !navigator.onLine) return;
+    askReady = false;
+    update({ weatherAsked: true });
+    ask.hidden = false;
+    requestAnimationFrame(() => ask.classList.add('is-shown'));
+    announce('Show the weather where you are? The question is on the screen.');
+    const expire = () => {
+      if (ask.contains(document.activeElement)) askTimer = window.setTimeout(expire, 15_000);
+      else closeAsk();
+    };
+    window.clearTimeout(askTimer);
+    askTimer = window.setTimeout(expire, ASK_WEATHER_FOR_MS);
+  };
+  byId('ask-yes').addEventListener('click', async () => {
+    closeAsk();
+    if (!(await weather.useMyLocation())) {
+      toast('Location isn’t available, so choose a city instead.');
+      openWeatherSetup();
+    }
+    settingsView.update(settings);
+  });
+  byId('ask-city').addEventListener('click', () => {
+    closeAsk();
+    openWeatherSetup();
+  });
+  byId('ask-no').addEventListener('click', () => {
+    closeAsk();
+    update({ weather: false });
+  });
+  ask.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    e.stopPropagation();
+    closeAsk();
+  });
+
   // ---- scene title card -----------------------------------------------------------------
   const titleEl = byId('scene-title');
   let titleTimer = 0;
@@ -271,8 +336,8 @@ export function startApp(): { busy: () => boolean } {
         titleEl.classList.remove('is-shown');
         delete app.dataset.titling;
         titleTimer = window.setTimeout(() => (titleEl.hidden = true), 1300);
-      }, 3400);
-    }, 400);
+      }, 3300);
+    }, 700); // once the edge of the opening arch has passed
   };
 
   // ---- "Outside now": the scene follows the real sky -------------------------------------
@@ -283,13 +348,15 @@ export function startApp(): { busy: () => boolean } {
     const r = weather.reading;
     const label = r ? describe(r.code).label : '';
     const city = weather.place?.name?.split(',')[0];
-    byId('outside-sub').textContent = !settings.follow
+    const line = !settings.follow
       ? 'Let your own sky choose'
       : label
         ? `${label}${city ? ` in ${city}` : ' where you are'}`
         : weather.place
           ? 'Following the hour'
           : 'Following the hour. Choose a city for the weather too';
+    byId('outside-sub').textContent = line;
+    settingsView.setOutsideLine(line);
   };
   /** Moves to the scene that matches the sky. `now` skips the wait and the slow fade. */
   async function followOutside(now = false): Promise<void> {
@@ -305,19 +372,30 @@ export function startApp(): { busy: () => boolean } {
     followedAt = Date.now();
     setScene(next, { why: match.why, followed: true, ...(now ? {} : { fadeMs: FOLLOW_FADE_MS }) });
   }
-  outsideBox.addEventListener('change', async () => {
+  /** The picker steps aside so the place it found can be seen, and only then is it named. */
+  const revealOutside = () =>
+    window.setTimeout(() => {
+      if (!trayPanel.isOpen || !settings.follow) return;
+      trayPanel.close();
+      showTitle(scene, outside().why);
+    }, 900);
+  async function setFollow(on: boolean): Promise<void> {
     followedAt = Date.now(); // so the update itself doesn't start the slow, unprompted fade
-    update({ follow: outsideBox.checked });
-    if (!settings.follow) return;
+    update({ follow: on, ...(on ? { weatherAsked: true } : {}) });
+    if (!on) return;
+    closeAsk();
     void followOutside(true);
-    if (weather.place) return;
+    if (weather.place) return void revealOutside();
     const found = await weather.useMyLocation();
     settingsView.update(settings);
     // The browser's question can stay open for a while; only carry on if this is still wanted.
-    if (found || !settings.follow) return;
-    toast('Following the hour. For the weather too, choose a city.');
-    if (trayPanel.isOpen) openWeatherSetup();
-  });
+    if (!settings.follow) return;
+    if (found) return void revealOutside();
+    // The switch did its job: it follows the light of the hour. The rest is an offer, not a form.
+    toast('Following the hour. To follow the weather too, choose a city in Settings.');
+    void revealOutside();
+  }
+  outsideBox.addEventListener('change', () => void setFollow(outsideBox.checked));
 
   // ---- sleep timer (this session only) ---------------------------------------------------
   let asleep = false;
@@ -382,7 +460,6 @@ export function startApp(): { busy: () => boolean } {
     sleep.set(minutes);
     renderBlend();
     announce(minutes ? `Sleep timer: ${minutes} minutes` : 'Sleep timer off');
-    if (minutes) toast(`Fading out in ${minutes} minutes.`, 3600);
   };
   window.addEventListener('pointerdown', wakeUp, { capture: true });
   window.addEventListener('keydown', wakeUp, { capture: true });
@@ -400,7 +477,7 @@ export function startApp(): { busy: () => boolean } {
   // ---- panels ------------------------------------------------------------------------
   const settingsView = new SettingsView(byId('settings'), {
     onShowText: () => toggleText(),
-    nightFloor: () => (settings.nightDim && nightNow ? NIGHT_DIM : null),
+    nightFloor,
     scenes,
     wakeLockSupported: wakeLock.supported,
     finePointer: fine,
@@ -411,6 +488,7 @@ export function startApp(): { busy: () => boolean } {
       forget: () => weather.forgetPlace(),
     },
     onChange: (patch) => update(patch),
+    onFollow: (on) => void setFollow(on),
     onClose: () => sheet.close(),
     onPreview: (on) => {
       if (on) app.dataset.previewing = '';
@@ -442,6 +520,7 @@ export function startApp(): { busy: () => boolean } {
   const trayPanel = new Panel(byId('tray'), btnScenes, (open) => {
     app.classList.toggle('tray-open', open);
     if (open) {
+      hushToast(); // a passing hint never lies across the panel it talks about
       sheet.close(false);
       renderOutside();
       void markAway();
@@ -452,8 +531,10 @@ export function startApp(): { busy: () => boolean } {
   const sheet = new Panel(byId('settings'), btnSettings, (open) => {
     window.clearTimeout(resetTimer);
     app.classList.toggle('sheet-open', open);
-    if (open) trayPanel.close(false);
-    else resetTimer = window.setTimeout(() => settingsView.reset(), 400);
+    if (open) {
+      hushToast();
+      trayPanel.close(false);
+    } else resetTimer = window.setTimeout(() => settingsView.reset(), 400);
     if (!open) delete app.dataset.previewing;
   });
   dragToClose(
@@ -462,6 +543,9 @@ export function startApp(): { busy: () => boolean } {
     () => sheet.close(),
   );
   const anyPanelOpen = () => trayPanel.isOpen || sheet.isOpen;
+  let tabbing = false;
+  window.addEventListener('keydown', (e) => e.key === 'Tab' && (tabbing = true), true);
+  window.addEventListener('pointerdown', () => (tabbing = false), true);
   const idle = new IdleHider(
     app,
     CONTROLS_IDLE_MS,
@@ -469,14 +553,16 @@ export function startApp(): { busy: () => boolean } {
     () =>
       settings.keepControls ||
       anyPanelOpen() ||
-      // Keyboard focus on a control holds it (focus is never thrown away).
-      !!byId('controls').querySelector(':focus-visible') ||
+      // Moving through the controls by keyboard holds them. Esc alone does not: it hands focus back
+      // to a button that was opened with the mouse, and the bar would never leave.
+      (tabbing && !!byId('controls').querySelector(':focus-visible')) ||
       (fine && app.querySelector('.bar')!.matches(':hover')),
     () => {
       if (fine || !started || settings.swipeHinted) return;
       update({ swipeHinted: true });
       toast('Swipe for another place.', 4200);
     },
+    () => askWeather(),
   );
 
   // ---- state changes ---------------------------------------------------------------------
@@ -536,7 +622,8 @@ export function startApp(): { busy: () => boolean } {
     settingsView.update(settings);
     tray.setActive(next.id);
     renderBlend();
-    showTitle(next, change.why);
+    // Behind the open picker nobody would see it: revealOutside() names the place instead.
+    if (!(change.followed && trayPanel.isOpen)) showTitle(next, change.why);
     announce(change.why ? `${next.name}. ${change.why}` : next.name);
   }
   /** The next or previous scene (swipes and arrow keys). */
@@ -669,6 +756,15 @@ export function startApp(): { busy: () => boolean } {
     }
     void wakeLock.acquire();
     audio.unlock(); // fades sound in over 2 s when enabled
+    maybeAskWeather();
+    if (firstLook) {
+      window.setTimeout(() => {
+        firstLook = false;
+        if (nightFloor() !== null) dimSlowly();
+        applyLook();
+        settingsView.update(settings);
+      }, FIRST_NIGHT_MS);
+    }
   }
 
   // ---- wiring ------------------------------------------------------------------------------
@@ -717,7 +813,7 @@ export function startApp(): { busy: () => boolean } {
       e.pointerType !== 'touch' ||
       wakingTap ||
       anyPanelOpen() ||
-      t.closest('.bar, .panel, .welcome')
+      t.closest('.bar, .panel, .welcome, .ask')
     ) {
       swipe = null;
       return;
@@ -890,6 +986,11 @@ export function startApp(): { busy: () => boolean } {
   // warms or cools with the hour, and the picture dims at night, over the same slow 90 s.
   let lastHour = '';
   let fadeTimer = 0;
+  const dimSlowly = () => {
+    app.classList.add('night-fade');
+    window.clearTimeout(fadeTimer);
+    fadeTimer = window.setTimeout(() => app.classList.remove('night-fade'), 92_000);
+  };
   const followDay = (slow = true) => {
     void followOutside();
     const now = new Date();
@@ -901,11 +1002,7 @@ export function startApp(): { busy: () => boolean } {
     lastHour = key;
     nightNow = night;
     // The 90 s fade belongs only to the hour turning, never to a slider or a first paint.
-    if (slow && !first) {
-      app.classList.add('night-fade');
-      window.clearTimeout(fadeTimer);
-      fadeTimer = window.setTimeout(() => app.classList.remove('night-fade'), 92_000);
-    }
+    if (slow && !first) dimSlowly();
     if (settings.nightDim) app.dataset.light = band;
     else delete app.dataset.light;
     applyLook();
@@ -925,6 +1022,7 @@ export function startApp(): { busy: () => boolean } {
   syncAddress();
   // A known place shows at once; this never prompts.
   if (settings.weather || settings.follow) weather.start();
+  if (!showWelcome) maybeAskWeather();
 
   // Reveal the text once its typeface is ready, so it never visibly swaps fonts.
   const reveal = () => {

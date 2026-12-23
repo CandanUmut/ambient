@@ -202,8 +202,10 @@
   flex-direction: column;
   justify-content: space-between;
   align-self: stretch;
-  /* Top of AM/PM on the numerals' cap line: their cap offset minus Inter's own (0.136em). */
-  padding-block: calc(var(--cap-off) * var(--clock-size) - 0.136em) 0.22em;
+  /* Top of AM/PM on the numerals' cap line: their cap offset minus Inter's own (0.136em).
+     The seconds stand on the numerals' baseline (measured in all four typefaces). */
+  padding-block: calc(var(--cap-off) * var(--clock-size) - 0.136em)
+    calc(0.22em + 0.095 * var(--clock-size));
   font-family: var(--font);
   font-size: max(0.75rem, calc(var(--clock-size) * 0.12));
   font-variation-settings: normal;
@@ -222,9 +224,10 @@
 }
 
 .clock__ss {
-  font-weight: 300;
+  font-size: 1.15em;
+  font-weight: 420;
   font-variant-numeric: tabular-nums;
-  opacity: 0.62;
+  opacity: 0.8;
   margin-top: auto;
 }
 
@@ -265,11 +268,12 @@
 .app[data-show-clock='false'] {
   --line-size: clamp(1.25rem, calc(var(--clock-size) * 0.2), 2.25rem);
   --lsb: 0;
+  /* In the middle of the picture there is less shade to lean on. */
+  --w-line: 520;
 }
 
 /* ---- Appearance open on a tablet: lift the clock into the visible half -------------------- */
 .app[data-previewing]:not([data-input='fine']) .clock-frame {
-  place-items: center;
   padding-bottom: calc(52vh + 24px);
 }
 

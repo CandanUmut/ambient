@@ -6,6 +6,8 @@ For each scene in src/scenes.json:
   * Video: plays the loop exactly as the app does (frames [0, L) then back to 0) three times,
     measures the picture change at each seam against normal frame-to-frame change, and writes
     a seam contact sheet + a 3× seam preview clip to assets-raw/review/qa/.
+  * Video: looks for damaged frames (scrambled blocks that differ from both neighbours) and
+    repeated ones. The first ocean loop had both: its source file is corrupt in places.
   * Audio: decodes both encodes, loops [h, h+L) three times as the Web Audio player does
     (also with a simulated 2112-sample AAC priming offset), and looks for clicks (sample jumps)
     and level dips at the seams. Measures integrated loudness and true peak.
@@ -43,6 +45,39 @@ def gray_frames(path: Path, w: int = 320, h: int = 180) -> np.ndarray:
     raw = run("ffmpeg", "-v", "error", "-i", str(path), "-vf", f"scale={w}:{h},format=gray",
               "-f", "rawvideo", "-")
     return np.frombuffer(raw, np.uint8).reshape(-1, h, w).astype(np.float32)
+
+
+def damaged_frames(path: Path, w: int = 960, h: int = 540) -> tuple[list[int], list[int]]:
+    """Frames whose blocks stand out from both neighbours in brightness and in colour, and frames
+    that repeat the one before in a moving picture. Thresholds were set on the corrupt ocean source
+    (found) and on the five clean scenes (nothing found)."""
+    p = subprocess.Popen(["ffmpeg", "-v", "error", "-i", str(path), "-vf", f"scale={w}:{h}:flags=area",
+                          "-pix_fmt", "yuv444p", "-f", "rawvideo", "-"], stdout=subprocess.PIPE)
+    assert p.stdout
+    a = b = None
+    rows = []
+    while len(raw := p.stdout.read(w * h * 3)) == w * h * 3:
+        c = np.frombuffer(raw, np.uint8).reshape(3, h, w).astype(np.int16)
+        if a is not None:
+            blocks = np.abs(2 * b - a - c).reshape(3, h // 20, 20, w // 20, 20).mean(axis=(2, 4)) / 2
+            # Damage covers many blocks. The worst 20 are skipped: one snowflake near the lens can
+            # fill those by itself.
+            worst = [np.sort(x, axis=None)[-60:-20].mean() for x in (blocks[0], blocks[1:].max(axis=0))]
+            rows.append((*worst, np.abs(c[0] - b[0]).mean()))
+        a, b = b, c
+    r = np.array(rows)
+    local = np.array([np.median(r[max(0, i - 20):i + 21], axis=0) for i in range(len(r))])
+    ratio = r / np.maximum(local, 0.5)
+    # The absolute floors leave out near-static scenes, where a keyframe's fresh grain stands out.
+    broken = (ratio[:, 0] > 1.52) & (ratio[:, 1] > 1.52) & (r[:, 0] > 3) & (r[:, 1] > 0.8)
+    repeated = (r[:, 2] < 0.1 * local[:, 2]) & (local[:, 2] > 0.5)
+    # A slow clip padded out to 30 fps: so many frames are repeats that the typical step is one too.
+    # Measured against the larger steps nearby. A near-still scene has a few such frames; not a tenth.
+    steps = np.array([np.percentile(r[max(0, i - 20):i + 21, 2], 85) for i in range(len(r))])
+    padded = (r[:, 2] < 0.2 * steps) & (steps > 0.5)
+    if padded.mean() > 0.1:
+        repeated |= padded
+    return [int(i) + 1 for i in np.where(broken)[0]], [int(i) + 2 for i in np.where(repeated)[0]]
 
 
 def video_qa(scene: dict, out: dict) -> list[str]:
@@ -101,6 +136,13 @@ def video_qa(scene: dict, out: dict) -> list[str]:
     if handle_err > 2.0 and handle_err > 0.8 * normal:
         fails.append(f"video handle differs from loop head (mean abs {handle_err:.2f}, "
                      f"{handle_err / max(normal, 1e-6):.2f}× the normal frame change)")
+
+    broken, repeated = damaged_frames(path)
+    out["video"].update({"brokenFrames": broken, "repeatedFrames": repeated})
+    if broken:
+        fails.append(f"frames that look damaged: {broken[:12]}")
+    if repeated:
+        fails.append(f"{len(repeated)} repeated frames: {repeated[:12]}")
 
     # Human review material: frames around the seam, and the seam rendered 3× as a clip.
     QA.mkdir(parents=True, exist_ok=True)

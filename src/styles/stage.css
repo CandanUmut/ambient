@@ -59,8 +59,9 @@
 
 /* The place you are leaving steps back while the next one opens in front of it. */
 .layer.is-leaving {
-  opacity: 0.45;
-  transition: opacity 1100ms var(--ease-inout);
+  opacity: 0.32;
+  /* Dims ahead of the arch, so a bright place opens out of the dark, not on top of another one. */
+  transition: opacity 600ms var(--ease);
 }
 
 .loop {
@@ -85,6 +86,15 @@
   opacity: 0;
   z-index: 0;
   pointer-events: none;
+}
+
+@media (max-aspect-ratio: 4/5) {
+  .layer {
+    background-position: var(--focus-tall, var(--focus, center));
+  }
+  .loop video {
+    object-position: var(--focus-tall, var(--focus, 50% 50%));
+  }
 }
 
 .loop video.is-behind {
@@ -146,20 +156,37 @@
     transparent 75%
   );
 }
+/* Portrait: the lines run the full width of the picture, over whatever burns or breaks there, so
+   the shade does too. */
+@media (max-aspect-ratio: 4/5) {
+  .app[data-clock-position='bottom-left'] .vignette::before {
+    background: linear-gradient(
+      to top,
+      color-mix(in srgb, var(--corner-dark) 45%, transparent),
+      color-mix(in srgb, var(--corner-dark) 80%, transparent) 14%,
+      color-mix(in srgb, var(--corner-dark) 80%, transparent) 24%,
+      var(--corner-mid) 38%,
+      transparent 54%
+    );
+  }
+}
 .app[data-clock-position='top-left'] .vignette::before {
-  background: radial-gradient(
-    70% 55% at 0% 0%,
-    var(--corner-dark),
-    var(--corner-mid) 62%,
-    transparent 75%
+  /* The whole width, like a sky that darkens upwards: a shaded corner shows its edge on pale skies. */
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--corner-dark) 82%, transparent),
+    color-mix(in srgb, var(--corner-dark) 62%, transparent) 18%,
+    var(--corner-mid) 36%,
+    transparent 66%
   );
 }
 .app[data-clock-position='center'] .vignette::before {
   background: radial-gradient(
-    70% 42% at 50% 50%,
-    color-mix(in srgb, var(--corner-dark) 70%, transparent),
-    var(--corner-mid) 50%,
-    transparent 82%
+    95% 62% at 50% 50%,
+    color-mix(in srgb, var(--corner-dark) 62%, transparent),
+    color-mix(in srgb, var(--corner-dark) 46%, transparent) 28%,
+    color-mix(in srgb, var(--corner-mid) 60%, transparent) 60%,
+    transparent 100%
   );
 }
 .app[data-show-clock='true'] .vignette::before,

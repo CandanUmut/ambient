@@ -50,6 +50,8 @@ export interface Scene {
   textShade: number;
   /** Where the subject is, for narrow (portrait) crops, e.g. "75% 50%". Default: centre. */
   focus?: string;
+  /** The same for tall screens, which show only a third of the width. */
+  focusTall?: string;
   /** One word for the scene's sound, for the sound blend (e.g. "Rain"). */
   sound: string;
   poster: string;
@@ -100,6 +102,8 @@ export interface Settings {
   blendLevel: number;
   /** "Outside now": the scene follows the real sky (weather/outside.ts). */
   follow: boolean;
+  /** The one-time question about local weather has been asked. */
+  weatherAsked: boolean;
   /** Go full screen on the first tap; off once someone has left full screen themselves. */
   autoFullscreen: boolean;
   /** True once the swipe gesture has been mentioned (touch). */
